@@ -27,6 +27,7 @@ const uz = {
     save: "Saqlash",
     saved: "Saqlandi",
     cancel: "Bekor qilish",
+    close: "Yopish",
     yes: "Ha",
     no: "Yo'q",
     ms: "ms",

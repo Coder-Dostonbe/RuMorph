@@ -1,76 +1,159 @@
-/* Zabon design tokens. Brand: indigo #1A1F4E, turquoise #22A6A1, gold #E0B04F, cream #F5F1E6.
-   Text colours meet WCAG AA (4.5:1) on their backgrounds in both themes. */
+/* Zabon design tokens. Brand: Deep Navy #07142F, Dark Navy #0B1B38, Elevated #102544,
+   Electric Blue #087BFF, Cyan #24D5F5, Amber #FF9A23, Golden Yellow #FFD45A.
+   Text colours meet WCAG AA (4.5:1) on every surface of their theme; where a brand colour does not,
+   the nearest passing step of the same hue is used and noted. Light mode is its own set of steps of
+   the same brand, not an inversion. Spring parameters for script-driven motion are in ui/motion.ts. */
 :root {
-  --bg: #f6f4ee;
+  /* Surfaces */
+  --bg: #f4f7fb;
   --surface: #ffffff;
-  --surface-2: #efece4;
-  --border: #dcd8cc;
-  --text: #171b3a;
-  --muted: #565b74;
-  --accent: #127773;          /* turquoise, darkened for contrast on white */
-  --accent-soft: #e0f1f0;
+  --surface-2: #eaf0f7;
+  --border: #d6dfea;
+  --border-strong: #7a8ba3;
+  --scrim: rgb(7 20 47 / 45%);
+
+  /* Text */
+  --text: #07142f;
+  --muted: #4a5970;
+  --faint: #5a6880;
+
+  /* Accents. --accent works as text and as a fill (with --on-accent); --primary is the filled button. */
+  --accent: #0866d6;
+  --accent-soft: #e3eefd;
   --on-accent: #ffffff;
-  --brand: #1a1f4e;
-  --on-brand: #f5f1e6;
-  --on-brand-muted: #b9bcd6;
-  --gold: #e0b04f;
-  --ok: #2b6b3d;
-  --ok-soft: #e3f0e6;
-  --warn: #85560a;
-  --warn-soft: #fbefd6;
-  --err: #a12f2f;
-  --err-soft: #f8e3e3;
-  --radius: 12px;
-  --radius-sm: 8px;
-  --shadow: 0 1px 2px rgb(23 27 58 / 6%), 0 4px 16px rgb(23 27 58 / 6%);
+  --primary: #0866d6;
+  --on-primary: #ffffff;
+  --cyan: #0b9cc0;
+  --amber: #ff9a23;
+  --amber-text: #9a4f00;
+  --amber-soft: #fff1df;
+  --gold: #ffd45a;
+  --on-gold: #07142f;
+
+  /* The sidebar stays Deep Navy in both themes. */
+  --brand: #07142f;
+  --on-brand: #ffffff;
+  --on-brand-muted: #aab8cc;
+
+  /* States */
+  --ok: #1f7a45;
+  --ok-soft: #e3f3ea;
+  --warn: #8a5200;
+  --warn-soft: #fcefd9;
+  --err: #b3261e;
+  --err-soft: #fbe4e2;
+
+  /* Typography (body is 15px; rem stays 16px) */
   --font: "Noto Sans Variable", "Segoe UI", system-ui, sans-serif;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.85rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.1rem;
+  --fs-xl: 1.35rem;
+  --fs-2xl: 1.6rem;
+  --fs-3xl: 2.1rem;
+  --fw-medium: 550;
+  --fw-semibold: 650;
+  --fw-bold: 720;
+
+  /* Spacing and corners */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-7: 3rem;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  /* Elevation */
+  --shadow: 0 1px 2px rgb(7 20 47 / 6%), 0 4px 16px rgb(7 20 47 / 6%);
+  --shadow-2: 0 2px 4px rgb(7 20 47 / 8%), 0 10px 28px rgb(7 20 47 / 10%);
+  --shadow-3: 0 12px 40px rgb(7 20 47 / 22%);
+  --glow: 0 0 0 1px rgb(8 123 255 / 35%);
+
+  /* Motion */
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Touch target: 44px on desktop, 48dp on Android (below). */
+  --target: 2.75rem;
+
   color-scheme: light;
 }
 
+/* Dark theme. Brand Muted Text #73839B is 3.98:1 on Elevated Surface, so --faint uses #8494AC.
+   White on Electric Blue is 3.97:1, so the filled button uses the darker step #0A6CE6 (4.88:1). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #000000;
-    --surface: #0e0e10;
-    --surface-2: #19191c;
-    --border: #2a2a2e;
-    --text: #ededed;
-    --muted: #a1a1aa;
-    --accent: #3cc2bc;
-    --accent-soft: #0f2a29;
-    --on-accent: #001514;
-    --brand: #000000;
-    --on-brand-muted: #a1a1aa;
-    --ok: #7cc98f;
-    --ok-soft: #12261a;
-    --warn: #e6bd66;
-    --warn-soft: #2e2512;
-    --err: #ef8f8f;
-    --err-soft: #2e1719;
-    --shadow: none;
+    --bg: #07142f;
+    --surface: #102544;
+    --surface-2: #0b1b38;
+    --border: rgb(170 184 204 / 16%);
+    --border-strong: rgb(170 184 204 / 42%);
+    --scrim: rgb(3 9 22 / 65%);
+    --text: #ffffff;
+    --muted: #aab8cc;
+    --faint: #8494ac;
+    --accent: #3d9bff;
+    --accent-soft: #12305c;
+    --on-accent: #07142f;
+    --primary: #0a6ce6;
+    --on-primary: #ffffff;
+    --cyan: #24d5f5;
+    --amber-text: #ff9a23;
+    --amber-soft: #3a2810;
+    --brand: #0b1b38;
+    --ok: #6fd49a;
+    --ok-soft: #0f3329;
+    --warn: #ffb547;
+    --warn-soft: #3a2a10;
+    --err: #ff8f8f;
+    --err-soft: #3d1a24;
+    --shadow: 0 1px 2px rgb(0 0 0 / 25%), 0 6px 20px rgb(0 0 0 / 18%);
+    --shadow-2: 0 2px 6px rgb(0 0 0 / 30%), 0 14px 32px rgb(0 0 0 / 28%);
+    --shadow-3: 0 16px 48px rgb(0 0 0 / 45%);
+    --glow: 0 0 0 1px rgb(36 213 245 / 30%), 0 0 18px rgb(8 123 255 / 18%);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #000000;
-  --surface: #0e0e10;
-  --surface-2: #19191c;
-  --border: #2a2a2e;
-  --text: #ededed;
-  --muted: #a1a1aa;
-  --accent: #3cc2bc;
-  --accent-soft: #0f2a29;
-  --on-accent: #001514;
-  --brand: #000000;
-  --on-brand-muted: #a1a1aa;
-  --ok: #7cc98f;
-  --ok-soft: #12261a;
-  --warn: #e6bd66;
-  --warn-soft: #2e2512;
-  --err: #ef8f8f;
-  --err-soft: #2e1719;
-  --shadow: none;
+  --bg: #07142f;
+  --surface: #102544;
+  --surface-2: #0b1b38;
+  --border: rgb(170 184 204 / 16%);
+  --border-strong: rgb(170 184 204 / 42%);
+  --scrim: rgb(3 9 22 / 65%);
+  --text: #ffffff;
+  --muted: #aab8cc;
+  --faint: #8494ac;
+  --accent: #3d9bff;
+  --accent-soft: #12305c;
+  --on-accent: #07142f;
+  --primary: #0a6ce6;
+  --on-primary: #ffffff;
+  --cyan: #24d5f5;
+  --amber-text: #ff9a23;
+  --amber-soft: #3a2810;
+  --brand: #0b1b38;
+  --ok: #6fd49a;
+  --ok-soft: #0f3329;
+  --warn: #ffb547;
+  --warn-soft: #3a2a10;
+  --err: #ff8f8f;
+  --err-soft: #3d1a24;
+  --shadow: 0 1px 2px rgb(0 0 0 / 25%), 0 6px 20px rgb(0 0 0 / 18%);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / 30%), 0 14px 32px rgb(0 0 0 / 28%);
+  --shadow-3: 0 16px 48px rgb(0 0 0 / 45%);
+  --glow: 0 0 0 1px rgb(36 213 245 / 30%), 0 0 18px rgb(8 123 255 / 18%);
   color-scheme: dark;
 }
 
@@ -94,7 +177,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: 15px;
+  font-size: var(--fs-md);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -110,11 +193,12 @@ h1,
 h2,
 h3 {
   line-height: 1.25;
-  margin: 0 0 0.5rem;
+  margin: 0 0 var(--sp-2);
 }
-h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h2 { font-size: 1.1rem; font-weight: 650; }
-p { margin: 0 0 0.75rem; }
+h1 { font-size: var(--fs-2xl); font-weight: var(--fw-bold); letter-spacing: -0.015em; }
+h2 { font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
+h3 { font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+p { margin: 0 0 var(--sp-3); }
 
 a { color: var(--accent); }
 
@@ -123,6 +207,7 @@ a { color: var(--accent); }
   outline-offset: 2px;
 }
 
+/* Cards. `.interactive` cards lift on hover with a pointer and press down on touch. */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -130,31 +215,49 @@ a { color: var(--accent); }
   padding: 1.1rem 1.25rem;
   box-shadow: var(--shadow);
 }
+.card.interactive {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: box-shadow var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease), transform var(--dur-1) var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .card.interactive:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    box-shadow: var(--shadow-2), var(--glow);
+  }
+}
+.card.interactive:active { transform: scale(0.985); }
 
 .muted { color: var(--muted); }
-.small { font-size: 0.85rem; }
+.faint { color: var(--faint); }
+.small { font-size: var(--fs-sm); }
 
+/* Buttons: .btn is the secondary button; .primary is filled; .quiet has no frame. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.6rem;
+  gap: var(--sp-2);
+  min-height: var(--target);
   padding: 0 1.1rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
-  transition: background 150ms var(--ease), transform 100ms var(--ease), border-color 150ms var(--ease);
+  transition: background var(--dur-1) var(--ease), transform var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), filter var(--dur-1) var(--ease);
 }
 .btn:hover { border-color: var(--accent); }
-.btn:active { transform: scale(0.98); }
+.btn:active { transform: scale(0.97); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.btn.primary:hover { filter: brightness(1.06); }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--accent); }
+.btn.quiet:hover { background: var(--accent-soft); }
 .btn.link { border: none; background: none; color: var(--accent); padding: 0; min-height: 0; }
 
 .field {
@@ -166,10 +269,10 @@ a { color: var(--accent); }
 .input,
 select.input {
   width: 100%;
-  min-height: 2.6rem;
+  min-height: var(--target);
   padding: 0 0.8rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -179,7 +282,7 @@ select.input {
 /* Segmented choice (theme, status, …). */
 .segmented {
   display: inline-flex;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
@@ -191,10 +294,10 @@ select.input {
   padding: 0.5rem 0.9rem;
   cursor: pointer;
   min-height: 2.5rem;
-  transition: background 150ms var(--ease);
+  transition: background var(--dur-1) var(--ease);
 }
 .seg + .seg {
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--border-strong);
 }
 .seg.active {
   background: var(--accent);
@@ -224,6 +327,15 @@ select.input {
   to { background-position: -200% 0; }
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -238,6 +350,7 @@ select.input {
 :root.android {
   --status-h: max(env(safe-area-inset-top, 0px), 28px);
   --nav-inset: max(env(safe-area-inset-bottom, 0px), 24px);
+  --target: 3rem;
 }
 
 /* An app, not a web page: no pinch zoom or double-tap zoom (index.html also turns it off in the

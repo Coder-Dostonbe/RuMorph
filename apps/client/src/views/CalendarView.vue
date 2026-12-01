@@ -165,7 +165,7 @@ const chosen = computed(() => days.value.find((d) => d.day === selected.value) ?
   padding: 0 0.2rem;
   border-radius: 999px;
   background: var(--gold);
-  color: #1a1f4e;
+  color: var(--on-gold);
   font-size: 0.68rem;
   font-weight: 700;
   text-align: center;

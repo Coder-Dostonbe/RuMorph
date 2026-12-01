@@ -40,7 +40,7 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   justify-content: center;
   padding: max(4vh, var(--status-h, 0px)) 1rem max(4vh, var(--nav-inset, 0px));
-  background: rgb(0 0 0 / 0.45);
+  background: var(--scrim);
   overflow-y: auto;
 }
 .dialog {
@@ -48,7 +48,7 @@ onBeforeUnmount(() => {
   outline: none;
 }
 .dialog :deep(.card) {
-  box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+  box-shadow: var(--shadow-3);
 }
 @media (max-width: 600px) {
   .backdrop {

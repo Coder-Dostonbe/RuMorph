@@ -28,6 +28,7 @@ const ru: Messages = {
     save: "Сохранить",
     saved: "Сохранено",
     cancel: "Отмена",
+    close: "Закрыть",
     yes: "Да",
     no: "Нет",
     ms: "мс",

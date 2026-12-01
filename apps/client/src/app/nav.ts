@@ -3,7 +3,7 @@
 import type { Messages } from "../i18n";
 
 export type IconName =
-  | "home" | "search" | "book" | "cards" | "grammar" | "tests" | "spell" | "reading" | "calendar" | "user" | "settings" | "info" | "more" | "shield";
+  | "home" | "search" | "book" | "cards" | "grammar" | "tests" | "spell" | "reading" | "calendar" | "user" | "settings" | "info" | "more" | "shield" | "close";
 
 export interface NavItem {
   to: string;

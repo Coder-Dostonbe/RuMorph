@@ -87,11 +87,11 @@ const onSecondary = computed(() => !primary.value.some((item) => item.to === rou
   z-index: 200;
   /* Follows the phone's own light / dark mode, which decides the colour of the status bar icons
      (not the app's theme), so the icons always have contrast. */
-  background: #f6f4ee;
+  background: #f4f7fb;
 }
 @media (prefers-color-scheme: dark) {
   .status-scrim {
-    background: #000000;
+    background: #07142f;
   }
 }
 
@@ -136,13 +136,14 @@ const onSecondary = computed(() => !primary.value.some((item) => item.to === rou
   transition: background 150ms var(--ease), color 150ms var(--ease);
 }
 .side-link:hover {
-  background: rgb(255 255 255 / 6%);
+  background: rgb(170 184 204 / 8%);
   color: var(--on-brand);
 }
 .side-link.router-link-exact-active {
-  background: rgb(60 194 188 / 16%);
+  background: rgb(8 123 255 / 18%);
   color: var(--on-brand);
-  box-shadow: inset 3px 0 0 var(--gold);
+  font-weight: var(--fw-semibold);
+  box-shadow: inset 3px 0 0 var(--cyan);
 }
 
 .content {

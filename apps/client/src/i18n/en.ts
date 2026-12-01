@@ -28,6 +28,7 @@ const en: Messages = {
     save: "Save",
     saved: "Saved",
     cancel: "Cancel",
+    close: "Close",
     yes: "Yes",
     no: "No",
     ms: "ms",
