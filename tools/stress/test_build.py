@@ -88,8 +88,12 @@ def test_disagreement_gives_no_stress():
 
 
 def test_form_of_entries_and_other_words_are_ignored():
+    # A "form of" entry (руки: plural of рука) is kept apart: an inflected word never uses it.
     lines = [entry("руки", "noun", [f("ру́ки", "canonical", source=None)], form_of=True)]
-    assert build.read_entries(lines, {"руки"}) == {}
+    assert build.read_entries(lines, {"руки"})["руки"][0]["form_of"] is True
+    # A word that does not inflect may (вы́ше: comparative of высокий, an adverb here).
+    found = build.read_entries([entry("выше", "adj", [f("вы́ше", "canonical", source=None)], form_of=True)], {"выше"})
+    assert build.stress_lexeme(lexeme("выше", "ADVB"), found) == [frozenset({1})]
     lines = [json.dumps({"word": "рука", "lang": "Bulgarian", "lang_code": "bg", "pos": "noun",
                          "forms": [f("ру́ка", "canonical", source=None)], "senses": [{}]}, ensure_ascii=False)]
     assert build.read_entries(lines, {"рука"}) == {}
@@ -145,3 +149,15 @@ def test_encoding_and_validation():
     bad["stress"][lexeme("рука", "NOUN").id] = "9" + bad["stress"][lexeme("рука", "NOUN").id][1:]
     with pytest.raises(build.BuildError):
         build.validate(bad, LEXICON)
+
+
+def test_one_cell_with_two_stresses_keeps_the_first():
+    verb = [f("да́ть", "canonical", source=None),
+            f("дало́", "neuter", "past", "singular", source="conjugation"),
+            f("да́ло", "neuter", "past", "singular", source="conjugation"),
+            f("дала́", "feminine", "past", "singular", source="conjugation")]
+    found = build.read_entries([entry("дать", "verb", verb)], {"дать"})
+    lx = lexeme("дать", "INFN")
+    out = dict(zip((f.text for f in lx.forms), build.stress_lexeme(lx, found)))
+    assert out["дало"] == frozenset({3})          # the first one listed
+    assert out["дала"] == frozenset({3})

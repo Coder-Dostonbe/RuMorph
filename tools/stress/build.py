@@ -20,12 +20,17 @@ Wiktionary form:
   short form, …) must not contradict each other: руки́ (genitive singular) and ру́ки (nominative
   plural) are told apart this way;
 - when the forms that remain disagree about the stress, the form gets none. Homographs (за́мок
-  and замо́к) get none, too. A missing stress is better than a wrong one.
+  and замо́к) get none, too. A missing stress is better than a wrong one. The one exception is
+  a cell of a table that gives the form twice with different stress (звони́т, зво́нит): the
+  table lists the usual one first, and that one is kept. Forms the source calls archaic, dated,
+  colloquial, … or footnotes give way to the usual one.
 
-Full participles are declined like adjectives with a fixed stress on the stem. A declined form of
-a participle that Wiktionary only gives in the nominative (чита́ющий) gets the stress of that
-nominative when the stressed vowel lies in the part both forms share (чита́ющего). Short
-participles are not derived: their stress can move (при́нят, принята́).
+Full participles and superlatives are declined like adjectives with a fixed stress on the stem. A
+declined form that Wiktionary only gives in the nominative (чита́ющий, нове́йший) gets the stress
+of that nominative when the stressed vowel lies in the part both forms share (чита́ющего). Short
+participles are not derived: their stress can move (при́нят, принята́). A few forms are the same
+word written the same way or with a fixed addition, and take its stress: the "let us" imperative
+(бро́сим, бро́симте) and the comparatives in -ей and по- (нове́е: нове́й, понове́е).
 
 Output, one string per lexeme with one character per paradigm row: "0" no stress known,
 chr(ord("0") + n) the n-th vowel of the form is stressed (1-based), "*" several stresses are
@@ -92,12 +97,30 @@ CATEGORY_OF = {grammeme: category for category, grammeme in TAGS.values()}
 # OpenCorpora parts of speech -> wiktextract "pos" values of the same kind.
 POS = {
     "NOUN": {"noun"}, "ADJF": {"adj", "det", "num", "pron"}, "ADJS": {"adj"}, "INFN": {"verb"},
-    "NUMR": {"num"}, "NPRO": {"pron"}, "ADVB": {"adv"}, "PRED": {"adv", "pred", "noun", "verb"},
+    "NUMR": {"num", "adv", "det", "pron"}, "NPRO": {"pron", "det"}, "ADVB": {"adv"}, "PRED": {"adv", "pred", "noun", "verb"},
     "PREP": {"prep"}, "CONJ": {"conj"}, "PRCL": {"particle"}, "INTJ": {"intj"},
 }
-SKIP_TAGS = {"romanization", "table-tags", "inflection-template", "class", "transliteration"}
+INVARIABLE = {"ADVB", "PRED", "PREP", "CONJ", "PRCL", "INTJ"}
+SKIP_TAGS = {"romanization", "table-tags", "inflection-template", "class", "transliteration",
+             # other words named on the head line: an adverb, a diminutive, an aspect partner, …
+             "adverb", "abstract-noun", "diminutive", "pejorative", "augmentative", "endearing",
+             "noun-from-verb", "error-unknown-tag", "alternative", "relational", "adjective",
+             "perfective", "imperfective", "verbal-noun"}
+DATED = {"archaic", "dated", "obsolete", "poetic", "dialectal", "nonstandard", "colloquial", "rare",
+         "proscribed", "uncommon", "humorous"}
+OPTIONAL_PREFIX = re.compile(r"^\((\w+)\)(\S+)$")
+# Entry-level tags -> the OpenCorpora grammeme of the whole lexeme.
+ENTRY_TAGS = {
+    "imperfective": "impf", "perfective": "perf", "transitive": "tran", "intransitive": "intr",
+    "masculine": "masc", "feminine": "femn", "neuter": "neut", "animate": "anim", "inanimate": "inan",
+}
+ENTRY_CATEGORIES = (("impf", "perf"), ("tran", "intr"), ("masc", "femn", "neut"), ("anim", "inan"))
 # Footnote marks and other decoration after a form in a table.
-DECORATION = re.compile(r"[*¹²³⁴⁵⁶⁷⁸⁹⁰△◊†‡~]+")
+DECORATION = re.compile(r"\^?[*¹²³⁴⁵⁶⁷⁸⁹⁰△◊†‡~]+")
+# A footnote on a form: the variant is dated, colloquial or otherwise not the usual one.
+FOOTNOTE = re.compile(r"\^|[*¹²³⁴⁵⁶⁷⁸⁹⁰△◊†‡]")
+# The locative is given with its preposition: "в аэропорту́".
+LOCATIVE = re.compile(r"^(?:в|во|на)\s+(\S+)$")
 
 
 class BuildError(Exception):
@@ -144,30 +167,54 @@ def parse_stressed(form: str) -> tuple[str, frozenset[int]] | None:
     return None
 
 
-def entry_forms(entry: dict) -> list[tuple[str, frozenset[int], dict[str, str], bool]]:
-    """(plain text, stressed vowels, grammemes by category, from a table) for every usable form."""
+def expand(form: str) -> list[str]:
+    """'(по)лу́чше' -> ['лу́чше', 'полу́чше']: an optional prefix written in brackets."""
+    m = OPTIONAL_PREFIX.match(form)
+    return [m.group(2), m.group(1) + m.group(2)] if m else [form]
+
+
+def entry_forms(entry: dict) -> list[tuple[str, frozenset[int], dict[str, frozenset[str]], bool, bool]]:
+    """(plain text, stressed vowels, grammemes by category, from a table, marked) for every usable
+    form; "marked" is a form the source calls archaic, dated, colloquial, … or footnotes.
+    A variant that carries a footnote anywhere in the entry (аэропорты́^*) is left out when the
+    same form is also given without one: the footnote marks it as dated or colloquial."""
     out = []
+    footnoted: set[tuple[str, frozenset[int]]] = set()
     head = entry.get("forms") or []
     for f in head:
         tags = set(f.get("tags") or ())
-        if tags & SKIP_TAGS or not isinstance(f.get("form"), str):
+        if ("canonical" not in tags and tags & SKIP_TAGS) or tags & {"romanization", "table-tags",
+                                                                      "inflection-template", "class"}:
             continue
-        parsed = parse_stressed(f["form"])
-        if parsed is None:
+        if not isinstance(f.get("form"), str):
             continue
         grammemes: dict[str, set[str]] = defaultdict(set)
         for t in tags:
             if t in TAGS:
                 category, grammeme = TAGS[t]
                 grammemes[category].add(grammeme)
-        if "short-form" in tags:
-            grammemes["short"].add("short")
-        if "comparative" in tags:
-            grammemes["comparative"].add("comparative")
-        table = "canonical" not in tags and (bool(f.get("source")) or bool(grammemes))
-        out.append((parsed[0], parsed[1], {k: frozenset(v) for k, v in grammemes.items()}, table))
+        for flag in ("short-form", "comparative", "superlative"):
+            if flag in tags:
+                grammemes[flag].add(flag)
+        # How much a form says: 2 a cell of the inflection table, 1 a form named on the head
+        # line (genitive, nominative plural), 0 the head word itself.
+        table = 0 if "canonical" in tags else 2 if f.get("source") else 1 if grammemes else 0
+        # The head word's tags (masculine, inanimate) are about the word, not about this form:
+        # Wiktionary and OpenCorpora do not always agree on them (евро).
+        frozen = {k: frozenset(v) for k, v in grammemes.items()} if table else {}
+        raw = f["form"]
+        if "locative" in tags and (m := LOCATIVE.match(raw.strip())):
+            raw = m.group(1)
+        for form in expand(raw):
+            parsed = parse_stressed(form)
+            if parsed is None:
+                continue
+            marked = bool(FOOTNOTE.search(form) or tags & DATED)
+            if FOOTNOTE.search(form):
+                footnoted.add(parsed)
+            out.append([parsed[0], parsed[1], frozen, table, marked])
     word = entry.get("word")
-    if isinstance(word, str) and not any(t for *_rest, t in out):
+    if isinstance(word, str) and not any(o[3] for o in out):
         # An entry without a table: the head form is the word itself.
         for f in head:
             if "canonical" in (f.get("tags") or ()):
@@ -175,8 +222,34 @@ def entry_forms(entry: dict) -> list[tuple[str, frozenset[int], dict[str, str], 
         else:
             parsed = parse_stressed(word)
             if parsed:
-                out.append((parsed[0], parsed[1], {}, False))
-    return out
+                out.append([parsed[0], parsed[1], {}, 0, False])
+    for o in out:
+        if (o[0], o[1]) in footnoted:
+            o[4] = True
+    return [tuple(o) for o in out]
+
+
+def has_footnotes(entry: dict) -> bool:
+    return any(isinstance(f.get("form"), str) and FOOTNOTE.search(f["form"])
+               and not set(f.get("tags") or ()) & {"romanization", "table-tags", "inflection-template", "class"}
+               for f in entry.get("forms") or [])
+
+
+def entry_grammemes(entry: dict) -> frozenset[str]:
+    """What holds for the whole entry: aspect and transitivity of a verb, gender and animacy of a
+    noun, from its head form and the heading of its table ("imperfective transitive")."""
+    words: set[str] = set()
+    for f in entry.get("forms") or []:
+        tags = set(f.get("tags") or ())
+        if "canonical" in tags:
+            words |= tags
+        if "table-tags" in tags and isinstance(f.get("form"), str):
+            words |= set(f["form"].split())
+    return frozenset(ENTRY_TAGS[w] for w in words if w in ENTRY_TAGS)
+
+
+def has_table(entry: dict) -> bool:
+    return any("inflection-template" in (f.get("tags") or ()) for f in entry.get("forms") or [])
 
 
 def is_lemma_entry(entry: dict) -> bool:
@@ -205,23 +278,39 @@ def read_entries(lines: Iterable[str], words: set[str], dump=None) -> dict[str, 
             continue
         if dump is not None:
             dump.write(line if line.endswith("\n") else line + "\n")
-        if not is_lemma_entry(entry):
-            continue
-        found[key(word)].append({"word": word, "pos": entry.get("pos"), "forms": entry_forms(entry)})
+        # "Form of" entries (руки: plural of рука) are left out; one with a table of its own
+        # (актриса: feminine of актёр, больший: comparative of большой) is a word in its own right.
+        # They are kept apart and only used for words that do not inflect (вы́ше: comparative of
+        # высокий, an adverb in the lexicon).
+        form_of = not (is_lemma_entry(entry) or has_table(entry))
+        found[key(word)].append({"word": word, "pos": entry.get("pos"), "forms": entry_forms(entry),
+                                 "grammemes": entry_grammemes(entry), "footnotes": has_footnotes(entry),
+                                 "form_of": form_of})
     return found
 
 
-def _compatible(oc: dict[str, str], wk: dict[str, frozenset[str]], short: bool, comparative: bool) -> bool:
+FLAGS = ("short-form", "comparative", "superlative")
+
+
+def _compatible(oc: dict[str, str], wk: dict[str, frozenset[str]], flags: set[str]) -> bool:
     for category, values in wk.items():
-        if category == "short":
-            if not short:
-                return False
-        elif category == "comparative":
-            if not comparative:
+        if category in FLAGS:
+            if category not in flags:
                 return False
         elif category in oc and oc[category] not in values:
             return False
     return True
+
+
+def oc_flags(grammemes: set[str]) -> set[str]:
+    flags = set()
+    if {"ADJS", "PRTS"} & grammemes:
+        flags.add("short-form")
+    if "COMP" in grammemes:
+        flags.add("comparative")
+    if "Supr" in grammemes:
+        flags.add("superlative")
+    return flags
 
 
 def _oc_grammemes(grammemes: Iterable[str]) -> dict[str, str]:
@@ -235,44 +324,100 @@ def _oc_grammemes(grammemes: Iterable[str]) -> dict[str, str]:
 def stress_of_form(text: str, grammemes: set[str], entries: list[dict]) -> frozenset[int] | None:
     """The stress of one OpenCorpora form, or None when Wiktionary does not say it for sure."""
     text = text.lower()
-    short = bool({"ADJS", "PRTS"} & grammemes)
-    comparative = "COMP" in grammemes
+    flags = oc_flags(grammemes)
     oc = _oc_grammemes(grammemes)
     matches = []
-    for entry in entries:
-        for plain, stress, wk, table in entry["forms"]:
+    for number, entry in enumerate(entries):
+        for plain, stress, wk, table, marked in entry["forms"]:
             # Spelled exactly the same, ё included: е for ё would be another word or a typo.
-            if plain != text or not _compatible(oc, wk, short, comparative):
+            if plain != text or not _compatible(oc, wk, flags):
                 continue
-            matches.append((stress, table))
-    tabled = [s for s, table in matches if table]
-    stresses = set(tabled or [s for s, _ in matches])
-    if len(stresses) != 1:
+            matches.append((number, tuple(sorted(wk.items())), stress, table, marked))
+    best = max((m[3] for m in matches), default=0)
+    chosen = [m for m in matches if m[3] == best]
+    # A variant the source marks as dated, archaic or colloquial gives way to the usual one.
+    chosen = [m for m in chosen if not m[4]] or chosen
+    stresses = {m[2] for m in chosen}
+    if not stresses:
         return None
-    (stress,) = stresses
+    if len(stresses) == 1:
+        (stress,) = stresses
+    else:
+        # One cell of one table gives the form twice (звони́т, зво́нит; дало́, да́ло). The table
+        # lists the usual stress first, and a learner is shown that one: the other is often
+        # colloquial, even when the table does not say so.
+        cells = [c for c in dict.fromkeys(m[1] for m in chosen)
+                 if {m[2] for m in chosen if m[1] == c} == stresses]
+        if len({m[0] for m in chosen}) != 1 or not cells:
+            return None
+        stress = next(m[2] for m in chosen if m[1] == cells[0])
     if max(stress) >= len(text) or not all(text[i] in VOWELS for i in stress):
         return None
     return stress
 
 
+def lexeme_grammemes(lexeme) -> frozenset[str]:
+    """Aspect, transitivity, gender, animacy of a lexeme; both aspects for a two-aspect paradigm."""
+    out = set(g for g in lexeme.lemma_tag.lexical)
+    out |= {a for f in lexeme.forms for a in ("impf", "perf") if a in f.tag}
+    return frozenset(out)
+
+
+def narrow(lexeme_grammemes: frozenset[str], entries: list[dict]) -> list[dict]:
+    """Tells homographs apart by what holds for the whole word: писа́ть (transitive) is not
+    пи́сать (intransitive), выходи́ть (imperfective) is not вы́ходить. The two sources do not always
+    label a word the same way (OpenCorpora splits думать by transitivity, Wiktionary does not), so
+    a category only narrows the entries when some entry agrees with the lexeme in it."""
+    for category in ENTRY_CATEGORIES:
+        ours = lexeme_grammemes & set(category)
+        if not ours:
+            continue
+        agreeing = [e for e in entries if not (e["grammemes"] & set(category)) or e["grammemes"] & ours]
+        if agreeing:
+            entries = agreeing
+    return entries
+
+
 def entries_for(lexeme, found: dict[str, list[dict]]) -> list[dict]:
     words = {key(lexeme.lemma), key(lexeme.headword)}
-    entries = [e for w in words for e in found.get(w, [])]
+    entries = narrow(lexeme_grammemes(lexeme),
+                     [e for w in words for e in found.get(w, []) if not e.get("form_of")])
     same = [e for e in entries if e["pos"] in POS.get(lexeme.pos or "", set())]
+    if same and not any(o[3] for e in same for o in e["forms"]):
+        # Wiktextract sometimes puts a table under the next part of speech of the page (весь:
+        # determiner without a table, the table under "adverb"). Spelling and grammemes must
+        # still match, and the entries must agree.
+        same += [e for e in entries if e not in same and any(o[3] for o in e["forms"])]
     if same:
         return same
-    # Another part of speech only when there is no doubt which word it is.
-    return entries if len({e["pos"] for e in entries}) == 1 else []
+    # Another part of speech only when there is no doubt which word it is, or for a word that does
+    # not inflect (именно: particle here, adverb there); the entries must then agree on the stress.
+    return entries if len({e["pos"] for e in entries}) == 1 or len(lexeme.forms) == 1 else []
 
 
-def participle_lemma(lexeme, form) -> object | None:
-    """The nominative masculine singular of the participle `form` belongs to."""
+def declined_base(lexeme, form) -> object | None:
+    """The nominative masculine singular a declined participle or superlative belongs to: of the
+    same participle (aspect, tense, voice), or the superlative sharing the longest beginning
+    (новейшего: новейший, not наиновейший)."""
     tag = form.tag
-    wanted = [g for g in ("perf", "impf", "pres", "past", "actv", "pssv") if g in tag]
-    for f in lexeme.forms:
-        if "PRTF" in f.tag and all(g in f.tag for g in wanted) and all(g in f.tag for g in ("masc", "sing", "nomn")):
-            return f
-    return None
+    if "PRTF" in tag:
+        wanted = ["PRTF"] + [g for g in ("perf", "impf", "pres", "past", "actv", "pssv") if g in tag]
+    elif "Supr" in tag:
+        wanted = ["Supr"]
+    else:
+        return None
+    bases = [f for f in lexeme.forms
+             if all(g in f.tag for g in wanted) and all(g in f.tag for g in ("masc", "sing", "nomn"))]
+    return max(bases, key=lambda b: (_shared(b.text, form.text), -b.index), default=None)
+
+
+def _shared(a: str, b: str) -> int:
+    n = 0
+    for x, y in zip(a, b):
+        if x != y:
+            break
+        n += 1
+    return n
 
 
 def stress_lexeme(lexeme, found: dict[str, list[dict]]) -> list[frozenset[int] | None]:
@@ -281,17 +426,54 @@ def stress_lexeme(lexeme, found: dict[str, list[dict]]) -> list[frozenset[int] |
     for form in lexeme.forms:
         grammemes = set(form.tag.grammemes)
         stress = stress_of_form(form.text, grammemes, entries) if entries else None
-        if stress is None and "PRTF" in grammemes:
-            base = participle_lemma(lexeme, form)
-            if base is not None:
-                own = found.get(key(base.text), [])
-                own = [e for e in own if e["pos"] in {"verb", "adj", "participle"}]
+        if stress is None:
+            base = declined_base(lexeme, form)
+            if base is not None and base.index != form.index:
+                own = [e for e in found.get(key(base.text), []) if e["pos"] in {"verb", "adj", "participle"}]
                 stress = stress_of_form(form.text, grammemes, own) if own else None
                 if stress is None:
                     base_stress = stress_of_form(base.text, set(base.tag.grammemes), entries + own)
                     stress = derive_participle(base.text, base_stress, form.text)
         result.append(stress)
-    return result
+    if lexeme.pos in INVARIABLE and not any(result):
+        # A word that does not inflect is the same word whatever Wiktionary calls it (однако:
+        # adverb and interjection there, conjunction here); every entry must give the same stress.
+        everything = [e for w in {key(lexeme.lemma), key(lexeme.headword)} for e in found.get(w, [])]
+        result = [stress_of_form(f.text, set(f.tag.grammemes), everything) for f in lexeme.forms]
+    return _same_word_forms(lexeme, result)
+
+
+def _same_word_forms(lexeme, result: list[frozenset[int] | None]) -> list[frozenset[int] | None]:
+    """Forms that are another form of the same word written the same way or with a fixed addition:
+
+    - the "let us" imperative is the first person plural (бро́сим, бро́симте);
+    - a comparative in -ей is the one in -ее shortened (нове́е, нове́й), по- adds a syllable in
+      front (поновее́ is по + нове́е)."""
+    forms = lexeme.forms
+    text_stress: dict[str, set[frozenset[int]]] = defaultdict(set)
+    for f, s in zip(forms, result):
+        if s and "VERB" in f.tag and "1per" in f.tag and "plur" in f.tag and "indc" in f.tag:
+            text_stress[("1pl", f.text)].add(s)
+        if s and "COMP" in f.tag and f.text.endswith("ее"):
+            text_stress[("comp", f.text)].add(s)
+    out = list(result)
+    for i, f in enumerate(forms):
+        if out[i]:
+            continue
+        derived: set[frozenset[int]] = set()
+        if "incl" in f.tag:
+            base = f.text[:-2] if f.text.endswith("те") else f.text
+            derived = text_stress.get(("1pl", base), set())
+        elif "COMP" in f.tag:
+            text, shift = (f.text[2:], 2) if f.text.startswith("по") else (f.text, 0)
+            if text.endswith("ей"):
+                text = text[:-2] + "ее"
+            found_ = text_stress.get(("comp", text), set())
+            derived = {frozenset(j + shift for j in s) for s in found_
+                       if all(j + shift < len(f.text) and f.text[j + shift] in VOWELS for j in s)}
+        if len(derived) == 1:
+            out[i] = next(iter(derived))
+    return out
 
 
 def derive_participle(base: str, stress: frozenset[int] | None, text: str) -> frozenset[int] | None:
