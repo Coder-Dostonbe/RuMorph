@@ -9,11 +9,14 @@ import { readings, readingTexts, type ReadingTextRow } from "../data/userData";
 import { dateLocale, format, useI18n } from "../i18n";
 import { useCards } from "../stores/cards";
 import { useCore } from "../stores/core";
+import { useSettings } from "../stores/settings";
+import ProgressBar from "../ui/base/ProgressBar.vue";
 import { callFailed, coreFailed } from "../ui/failure";
 
 const m = useI18n();
 const core = useCore();
 const cards = useCards();
+const settings = useSettings();
 
 const summary = ref<Summary | null>(null);
 const dueNow = ref(0);
@@ -25,7 +28,7 @@ async function load(): Promise<void> {
   if (core.status !== "ready") return;
   try {
     const records = await loadRecords();
-    summary.value = await grammar.stats(records, new Date().toISOString(), utcOffsetMinutes());
+    summary.value = await grammar.stats(records, new Date().toISOString(), utcOffsetMinutes(), settings.dailyGoal);
     await cards.load();
     dueNow.value = (await cards.queue()).length;
     const [texts, history] = await Promise.all([readingTexts.list(), readings.list()]);
@@ -41,6 +44,7 @@ onMounted(() => void load());
 // A sync brought changes from another device.
 watch(() => useSync().revision, () => void load());
 watch(() => core.status, () => void load());
+watch(() => settings.dailyGoal, () => void load());
 
 const bars = computed(() => {
   const days = summary.value?.last_14_days ?? [];
@@ -63,6 +67,10 @@ const empty = computed(() => summary.value !== null && summary.value.words.total
     <article class="card today">
       <h2>{{ m.home.today }}</h2>
       <p v-if="empty" class="muted">{{ m.home.startHere }}</p>
+      <div v-if="summary?.goal" class="goal">
+        <span>{{ format(summary.goal.reached ? m.home.goalReached : m.home.goal, { done: summary.goal.done, target: summary.goal.target }) }}</span>
+        <ProgressBar :value="summary.goal.done" :max="summary.goal.target" :label="m.settings.dailyGoal" />
+      </div>
       <ul class="plan">
         <li>
           <span>{{ dueNow ? format(m.home.dueCards, { n: dueNow }) : m.home.noDue }}</span>
@@ -141,6 +149,12 @@ const empty = computed(() => summary.value !== null && summary.value.words.total
 .intro {
   margin: 0;
   max-width: 70ch;
+}
+.goal {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0 var(--sp-3);
+  border-bottom: 1px solid var(--border);
 }
 .plan {
   list-style: none;
