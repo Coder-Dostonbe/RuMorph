@@ -232,3 +232,16 @@ select.input {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Android: the app is drawn edge to edge, under the status bar and the gesture bar. env() gives
+   their height on WebViews that report it; the fallbacks cover those that report 0. */
+:root.android {
+  --status-h: max(env(safe-area-inset-top, 0px), 28px);
+  --nav-inset: max(env(safe-area-inset-bottom, 0px), 24px);
+}
+
+/* An app, not a web page: no pinch zoom or double-tap zoom (index.html also turns it off in the
+   viewport). Scrolling in both directions still works. */
+html {
+  touch-action: pan-x pan-y;
+}

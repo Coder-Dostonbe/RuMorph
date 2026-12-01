@@ -39,7 +39,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 4vh 1rem;
+  padding: max(4vh, var(--status-h, 0px)) 1rem max(4vh, var(--nav-inset, 0px));
   background: rgb(0 0 0 / 0.45);
   overflow-y: auto;
 }
@@ -52,7 +52,8 @@ onBeforeUnmount(() => {
 }
 @media (max-width: 600px) {
   .backdrop {
-    padding: 0;
+    /* Full screen on a phone, but below the status bar and above the gesture bar. */
+    padding: var(--status-h, 0px) 0 0;
     align-items: stretch;
   }
   .dialog {
@@ -61,6 +62,7 @@ onBeforeUnmount(() => {
   .dialog :deep(.card) {
     min-height: 100%;
     border-radius: 0;
+    padding-bottom: calc(1rem + var(--nav-inset, 0px));
   }
 }
 </style>

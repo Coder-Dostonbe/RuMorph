@@ -83,7 +83,8 @@ const onSecondary = computed(() => !primary.value.some((item) => item.to === rou
   position: fixed;
   inset: 0 0 auto 0;
   height: max(env(safe-area-inset-top, 0px), 28px);
-  z-index: 10;
+  /* Above word windows too (WordDialog, z-index 100), so the status bar icons keep their contrast. */
+  z-index: 200;
   /* Follows the phone's own light / dark mode, which decides the colour of the status bar icons
      (not the app's theme), so the icons always have contrast. */
   background: #f6f4ee;
