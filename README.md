@@ -52,6 +52,7 @@ O'rnatish va ishga tushirish: [`docs/SETUP.md`](docs/SETUP.md).
 | ---- | ------- |
 | [`docs/LOYIHA.md`](docs/LOYIHA.md) | **Loyiha haqida to'liq ma'lumot**: arxitektura, bo'limlar, ma'lumotlar, holat, cheklovlar, testlar |
 | [`docs/REDESIGN-PROMPT.md`](docs/REDESIGN-PROMPT.md) | Navbatdagi vazifa: Windows + Android dizaynini qayta qurish |
+| [`docs/REDESIGN-1-AUDIT.md`](docs/REDESIGN-1-AUDIT.md) | Dizayn qayta qurilishi, 1-bosqich: audit va hisobot |
 | [`docs/MASTER_PROMPT.md`](docs/MASTER_PROMPT.md) | Loyihaning asosiy texnik topshirig'i (o'zgartirilmagan asl matn) |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Qabul qilingan qarorlar jurnali (topshiriqqa qo'shimchalar) |
 | [`docs/SETUP.md`](docs/SETUP.md) | O'rnatish: Neon, Cloudflare, Windows va Android build |
