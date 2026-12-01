@@ -253,7 +253,7 @@ jobs:
           ls "$NDK_HOME" > /dev/null
           node scripts/set-version.mjs "0.1.${{ github.run_number }}"
           npx tauri android init --ci
-          npx tauri icon ../../brand/tilsim-b.svg -o src-tauri/icons
+          npx tauri icon ../../brand/zabon-android.png -o src-tauri/icons
           npx tauri android build --apk --target aarch64 --target armv7
       - name: Sign APK
         working-directory: apps/client

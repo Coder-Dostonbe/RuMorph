@@ -1,17 +1,22 @@
-# Tilsim — logo
+# Zabon — logo
 
-Konsepsiya: o'zbek me'morchiligidagi sakkiz qirrali girih yulduzi (tilsim shakli) va markazida kirill **"Я"** harfi.
-Harf shrift emas, chiziqlardan yasalgan. Shuning uchun SVG hech qaysi shriftga bog'liq emas.
+Logoni Doston tayyorlab berdi (`zabon-original.png`): chapda to'liq logo (belgi, "ZABON" yozuvi,
+shior), o'ngda ilova ikonkasi. Belgi: "Z" harfi, ichida nutq pufakchasi (uch nuqta), ustida
+ochilgan kitob. Ranglar: ko'k `#1E6EFF` → firuza, to'q sariq `#FF8C1E` → sariq, fon to'q ko'k.
 
-| Fayl | Variant |
-| ---- | ------- |
-| `tilsim-a.svg` | A — indigo fon, to'ldirilgan firuza yulduz, indigo harf. Kichik o'lchamda eng aniq ko'rinadi. |
-| `tilsim-b.svg` | B — indigo fon, chiziqli firuza yulduz, oltin halqa, oq harf. Nafisroq, lekin 16–24 px da detallar yo'qoladi. |
-| `tilsim-c.svg` | C — och (krem) fon, indigo yulduz, firuza harf. |
-| `tilsim-variantlar.png` | Uchala variant 256, 48 va 24 px da. |
+| Fayl | Nima |
+| ---- | ---- |
+| `zabon-original.png` | Doston bergan asl rasm (1536×1024). |
+| `zabon-icon.png` | Ikonka: dumaloq burchakli plitka, to'q sariqdan ko'kka o'tuvchi hoshiya. Windows ikonkalari va ilova ichidagi logo shundan. |
+| `zabon-android.png` | Android ikonkasi: belgi butun kvadratni to'ldiradigan fonda, markazning yarmida. Android o'z shaklini (doira, kvadrat) o'zi qirqadi. |
 
-Ranglar: indigo `#1A1F4E`, firuza `#22A6A1`, oltin `#E0B04F`, krem `#F5F1E6`.
+Ikkalasi `tools/brand/build_icons.py` bilan asl rasmdagi o'ng ikonkadan olinadi (Pillow kerak).
+Belgi plitka ichidan ajratib olinib, toza fonga qo'yiladi: shunda kichik o'lchamda ham tiniq turadi
+va plitkaning nuri burchaklarga tushmaydi.
 
-Tanlangan variantdan barcha ikonkalar `npx tauri icon brand/<fayl>.svg` bilan yaratiladi
-(Windows `.ico` va Android adaptive icon). Android uchun old qatlam markazdagi xavfsiz zonaga
-sig'adigan qilib alohida tayyorlanadi (8-bosqich).
+Ikonkalarni yangilash (`apps/client` ichida):
+
+    npx tauri icon ../../brand/zabon-icon.png -o src-tauri/icons      # Windows
+    npx tauri icon ../../brand/zabon-android.png -o /tmp/a && cp -r /tmp/a/android src-tauri/icons/
+
+CI Android yig'ishda ikonkalarni `zabon-android.png` dan qayta yaratadi.

@@ -66,7 +66,7 @@ function tapVersion(): void {
     <h1>{{ m.about.title }}</h1>
     <div class="card">
       <div class="brand">
-        <img src="/brand/tilsim-b.svg" alt="" class="logo" />
+        <img src="/brand/zabon.png" alt="" class="logo" />
         <div>
           <div class="name">{{ m.app.name }}</div>
           <div class="muted small">{{ m.app.tagline }}</div>

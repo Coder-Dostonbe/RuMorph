@@ -24,7 +24,7 @@ const onSecondary = computed(() => !primary.value.some((item) => item.to === rou
   <div class="shell" :class="{ compact, android: platform === 'android' }">
     <aside v-if="!compact" class="sidebar">
       <div class="brand">
-        <img src="/brand/tilsim-b.svg" alt="" class="logo" />
+        <img src="/brand/zabon.png" alt="" class="logo" />
         <div>
           <div class="name">{{ m.app.name }}</div>
           <div class="tagline">{{ m.app.tagline }}</div>
