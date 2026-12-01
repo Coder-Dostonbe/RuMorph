@@ -20,6 +20,8 @@ const ru: Messages = {
     settings: "Настройки",
     about: "О приложении",
     menu: "Главное меню",
+    collapse: "Свернуть меню",
+    expand: "Развернуть меню",
     admin: "Админ-панель",
   },
   common: {

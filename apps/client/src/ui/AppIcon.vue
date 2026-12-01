@@ -13,6 +13,11 @@ defineProps<{ name: IconName }>();
       <path d="M5.5 9v11h13V9" />
       <path d="M10 20v-6h4v6" />
     </template>
+    <template v-else-if="name === 'collapse' || name === 'expand'">
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <path d="M9 4.5v15" />
+      <path :d="name === 'collapse' ? 'm15.5 9.5-2.5 2.5 2.5 2.5' : 'm13 9.5 2.5 2.5-2.5 2.5'" />
+    </template>
     <template v-else-if="name === 'close'">
       <path d="M6 6l12 12M18 6 6 18" />
     </template>

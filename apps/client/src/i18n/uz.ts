@@ -19,6 +19,8 @@ const uz = {
     settings: "Sozlamalar",
     about: "Ilova haqida",
     menu: "Asosiy menyu",
+    collapse: "Menyuni yig'ish",
+    expand: "Menyuni yoyish",
     admin: "Admin panel",
   },
   common: {

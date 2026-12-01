@@ -6,6 +6,7 @@ import { compact, platform } from "./app/platform";
 import { useI18n } from "./i18n";
 import { useAdmin } from "./stores/admin";
 import AppIcon from "./ui/AppIcon.vue";
+import SidebarNav from "./ui/nav/SidebarNav.vue";
 import UpdateBanner from "./ui/UpdateBanner.vue";
 
 const m = useI18n();
@@ -22,21 +23,7 @@ const onSecondary = computed(() => !primary.value.some((item) => item.to === rou
   <!-- Android draws the app behind the status bar: this strip keeps the clock and icons readable. -->
   <div v-if="platform === 'android'" class="status-scrim" aria-hidden="true" />
   <div class="shell" :class="{ compact, android: platform === 'android' }">
-    <aside v-if="!compact" class="sidebar">
-      <div class="brand">
-        <img src="/brand/zabon.png" alt="" class="logo" />
-        <div>
-          <div class="name">{{ m.app.name }}</div>
-          <div class="tagline">{{ m.app.tagline }}</div>
-        </div>
-      </div>
-      <nav :aria-label="m.nav.menu">
-        <RouterLink v-for="item in nav" :key="item.to" :to="item.to" class="side-link">
-          <AppIcon :name="item.icon" />
-          <span>{{ item.text }}</span>
-        </RouterLink>
-      </nav>
-    </aside>
+    <SidebarNav v-if="!compact" />
 
     <main class="content">
       <UpdateBanner />
@@ -63,7 +50,7 @@ const onSecondary = computed(() => !primary.value.some((item) => item.to === rou
 <style scoped>
 .shell {
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   height: 100%;
   width: 100%;
   overflow: hidden;
@@ -93,57 +80,6 @@ const onSecondary = computed(() => !primary.value.some((item) => item.to === rou
   .status-scrim {
     background: #07142f;
   }
-}
-
-.sidebar {
-  background: var(--brand);
-  border-right: 1px solid var(--border);
-  overflow-y: auto;
-  color: var(--on-brand);
-  padding: 1.25rem 0.85rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0 0.5rem;
-}
-.logo {
-  width: 42px;
-  height: 42px;
-}
-.name {
-  font-weight: 700;
-  font-size: 1.15rem;
-  letter-spacing: 0.01em;
-}
-.tagline {
-  font-size: 0.8rem;
-  color: var(--on-brand-muted);
-}
-.side-link {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.6rem 0.75rem;
-  border-radius: var(--radius-sm);
-  color: var(--on-brand-muted);
-  text-decoration: none;
-  font-weight: 550;
-  transition: background 150ms var(--ease), color 150ms var(--ease);
-}
-.side-link:hover {
-  background: rgb(170 184 204 / 8%);
-  color: var(--on-brand);
-}
-.side-link.router-link-exact-active {
-  background: rgb(8 123 255 / 18%);
-  color: var(--on-brand);
-  font-weight: var(--fw-semibold);
-  box-shadow: inset 3px 0 0 var(--cyan);
 }
 
 .content {

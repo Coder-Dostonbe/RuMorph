@@ -20,6 +20,8 @@ const en: Messages = {
     settings: "Settings",
     about: "About",
     menu: "Main menu",
+    collapse: "Collapse menu",
+    expand: "Expand menu",
     admin: "Admin panel",
   },
   common: {
