@@ -186,8 +186,10 @@ def is_lemma_entry(entry: dict) -> bool:
     return not all(s.get("form_of") or "form-of" in (s.get("tags") or ()) for s in senses)
 
 
-def read_entries(lines: Iterable[str], words: set[str]) -> dict[str, list[dict]]:
-    """Russian lemma entries whose word is one of `words` (lookup keys), by key."""
+def read_entries(lines: Iterable[str], words: set[str], dump=None) -> dict[str, list[dict]]:
+    """Russian lemma entries whose word is one of `words` (lookup keys), by key. `dump`, a text
+    file, receives the lines of every Russian entry of those words (for reviewing and rebuilding
+    without the whole download)."""
     found: dict[str, list[dict]] = defaultdict(list)
     for line in lines:
         if '"ru"' not in line and '"Russian"' not in line:
@@ -199,7 +201,11 @@ def read_entries(lines: Iterable[str], words: set[str]) -> dict[str, list[dict]]
         if entry.get("lang_code") != "ru" and entry.get("lang") != "Russian":
             continue
         word = entry.get("word")
-        if not isinstance(word, str) or key(word) not in words or not is_lemma_entry(entry):
+        if not isinstance(word, str) or key(word) not in words:
+            continue
+        if dump is not None:
+            dump.write(line if line.endswith("\n") else line + "\n")
+        if not is_lemma_entry(entry):
             continue
         found[key(word)].append({"word": word, "pos": entry.get("pos"), "forms": entry_forms(entry)})
     return found
@@ -458,6 +464,7 @@ def main() -> int:
     parser.add_argument("--download", action="store_true", help="download the source first")
     parser.add_argument("--extracted", help="date of the source data")
     parser.add_argument("--out", type=Path, default=SHIPPED)
+    parser.add_argument("--dump", type=Path, help="write the entries of the lexicon's words here (.gz)")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     lexicon = default_lexicon()
@@ -475,7 +482,11 @@ def main() -> int:
             extracted = extracted or modified
         if source is None:
             raise BuildError("give --source or --download")
-        found = read_entries(open_lines(source), all_keys(lexicon))
+        if args.dump:
+            with gzip.open(args.dump, "wt", encoding="utf-8") as dump:
+                found = read_entries(open_lines(source), all_keys(lexicon), dump)
+        else:
+            found = read_entries(open_lines(source), all_keys(lexicon))
         print(f"entries found for {len(found)} words")
         data = build(lexicon, found, extracted)
         validate(data, lexicon)

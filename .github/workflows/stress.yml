@@ -4,6 +4,8 @@ name: Stress (Wiktionary)
 # (tools/stress/build.py, data extracted by wiktextract at kaikki.org) and publishes the result
 # as the asset of the "stress-data" pre-release. A maintainer reviews it and commits it to
 # core/src/tilsim_core/data/ru_stress.json; the app never reads this release.
+# ru-entries.jsonl.gz holds the Wiktionary entries of the lexicon's words (CC BY-SA 4.0), so the
+# file can be rebuilt and reviewed with --source without the whole download.
 on:
   workflow_dispatch:
   push:
@@ -26,13 +28,13 @@ jobs:
       - name: Download Wiktionary data and build
         run: |
           set -o pipefail
-          uv run --python 3.14 --no-project python tools/stress/build.py --download --out ru_stress.json 2>&1 | tee build.log
+          uv run --python 3.14 --no-project python tools/stress/build.py --download --out ru_stress.json --dump ru-entries.jsonl.gz 2>&1 | tee build.log
       - name: Publish the result
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           gh release delete stress-data --cleanup-tag --yes || true
-          gh release create stress-data ru_stress.json build.log --prerelease --latest=false \
+          gh release create stress-data ru_stress.json build.log ru-entries.jsonl.gz --prerelease --latest=false \
             --target "$GITHUB_SHA" --title "Urg'u ma'lumoti (${GITHUB_SHA::7})" \
             --notes "tools/stress/build.py natijasi (Wiktionary, CC BY-SA 4.0). Ilova bu release'ni o'qimaydi."
