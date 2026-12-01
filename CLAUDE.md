@@ -1,6 +1,7 @@
 # Zabon (RuMorph) — AI uchun ish qoidalari
 
 Bu fayl loyiha ustida ishlaydigan har qanday AI sessiyasi (Claude Code va boshqalar) uchun.
+Loyiha haqida to'liq ma'lumot: [`docs/LOYIHA.md`](docs/LOYIHA.md) — avval shuni o'qi.
 Asosiy topshiriq: [`docs/MASTER_PROMPT.md`](docs/MASTER_PROMPT.md). Unga qo'shimcha qarorlar:
 [`docs/DECISIONS.md`](docs/DECISIONS.md). Ikkalasini ham ish boshlashdan oldin o'qi.
 

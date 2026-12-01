@@ -24,16 +24,23 @@ Android'da "noma'lum manbadan o'rnatish"ga ruxsat berish kerak.
 | ------- | ----- |
 | 0 — ArabMorph tahlili, arxitektura, roadmap | Tasdiqlangan |
 | 1 — Architecture & Foundation | **Tayyor.** Telefonda Python ~1.7 s da ishga tushadi; Cloudflare CPU o'lchovi deploy'dan keyin ([hisobot](docs/PHASE-1.md)) |
-| 2–9 | Boshlanmagan |
+| 2 — Rus grammar engine | Tayyor |
+| 3 — O'quv modullari | Tayyor (hisob, sinxronlash, urg'u bilan) |
+| 4 — Nutq | Qisman: talaffuz va ovoz paketlari bor, STT yo'q |
+| 5–7 | Boshlanmagan (AI, kontent paketlari, gamifikatsiya) |
+| 8 — Windows & Android | Asosan tayyor; dizayn qayta qurilishi navbatda ([prompt](docs/REDESIGN-PROMPT.md)) |
+
+Batafsil holat: [`docs/LOYIHA.md`](docs/LOYIHA.md), 13-bo'lim.
 
 ## Tuzilma
 
 ```
 apps/client/   Vue 3 + TS ilova, Tauri 2 (Windows + Android), Pyodide Web Worker
-apps/api/      Cloudflare Python Worker: auth, health (PostgreSQL / Hyperdrive)
+apps/api/      Cloudflare Python Worker: auth, sync, tarjimalar, audio (PostgreSQL / Hyperdrive)
 core/          tilsim_core — Python domen logikasi (faqat stdlib), ilovada Pyodide orqali
 db/            PostgreSQL va SQLite migratsiyalari
-brand/         logo
+brand/         logo va ikonkalar manbasi
+tools/         ma'lumot tayyorlash vositalari (lug'at, urg'u, talaffuz, tarjimalar, ikonkalar)
 docs/          topshiriq, qarorlar, arxitektura, o'rnatish, bosqich hisobotlari
 ```
 
@@ -43,12 +50,14 @@ O'rnatish va ishga tushirish: [`docs/SETUP.md`](docs/SETUP.md).
 
 | Fayl | Mazmuni |
 | ---- | ------- |
+| [`docs/LOYIHA.md`](docs/LOYIHA.md) | **Loyiha haqida to'liq ma'lumot**: arxitektura, bo'limlar, ma'lumotlar, holat, cheklovlar, testlar |
+| [`docs/REDESIGN-PROMPT.md`](docs/REDESIGN-PROMPT.md) | Navbatdagi vazifa: Windows + Android dizaynini qayta qurish |
 | [`docs/MASTER_PROMPT.md`](docs/MASTER_PROMPT.md) | Loyihaning asosiy texnik topshirig'i (o'zgartirilmagan asl matn) |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Qabul qilingan qarorlar jurnali (topshiriqqa qo'shimchalar) |
 | [`docs/SETUP.md`](docs/SETUP.md) | O'rnatish: Neon, Cloudflare, Windows va Android build |
 | [`docs/PHASE-1.md`](docs/PHASE-1.md) | 1-bosqich hisoboti |
 | [`docs/01-ARABMORPH-TAHLIL-VA-ARXITEKTURA.md`](docs/01-ARABMORPH-TAHLIL-VA-ARXITEKTURA.md) | ArabMorph tahlili, arxitektura, bazalar, AI Gateway, platformalar, roadmap, xavflar |
-| [`brand/`](brand/) | Ilova logosi (SVG manba fayllar) |
+| [`brand/`](brand/) | Ilova logosi va ikonkalar manbasi |
 | [`CLAUDE.md`](CLAUDE.md) | Loyiha ustida ishlaydigan AI uchun ish qoidalari |
 
 ## Git qoidasi
