@@ -10,7 +10,11 @@ count or a share of those records. Days are the learner's local calendar days
   and how many cards fall due that day.
 - summary(): totals for the dashboard — words (learning / known), cards (new,
   learning, mature: interval of 21 days or more), due now, reviews today, review
-  accuracy and active days in the last 7 / 30 days, reading minutes this week.
+  accuracy and active days in the last 7 / 30 days, reading minutes this week,
+  the streak and, when a target is given, the daily goal.
+- streaks(): the current and the longest run of active days.
+- activity(): the last N days, oldest first, for the weekly chart and the heatmap.
+- goal(): today's card reviews against the learner's daily target.
 """
 
 from __future__ import annotations
@@ -61,7 +65,54 @@ def _active(day: dict) -> bool:
     return bool(day["reviews"] or day["readings"] or day["tests"] or day["words_added"])
 
 
-def summary(records: dict, now: str, offset_minutes: int) -> dict:
+def actions(day: dict) -> int:
+    """How much was done on a day: card reviews, test answers, reading sessions and words added."""
+    return day["reviews"] + day["test_answers"] + day["readings"] + day["words_added"]
+
+
+def streaks(per_day: dict[str, dict], today: date) -> dict:
+    """Runs of consecutive active days. The current run ends today, or yesterday while today has
+    no activity yet (the run is not broken until the day is over). Days after today are ignored."""
+    active = {date.fromisoformat(d) for d, v in per_day.items() if _active(v)}
+    active = {d for d in active if d <= today}
+    longest = run = 0
+    previous: date | None = None
+    for d in sorted(active):
+        run = run + 1 if previous is not None and d - previous == timedelta(days=1) else 1
+        longest = max(longest, run)
+        previous = d
+    today_active = today in active
+    current, d = 0, today if today_active else today - timedelta(days=1)
+    while d in active:
+        current += 1
+        d -= timedelta(days=1)
+    return {"current": current, "longest": longest, "today_active": today_active}
+
+
+DAILY_GOAL_MIN, DAILY_GOAL_MAX = 5, 200
+
+
+def goal(today_done: dict, target: int) -> dict:
+    """Today's card reviews against the daily target."""
+    if not DAILY_GOAL_MIN <= target <= DAILY_GOAL_MAX:
+        raise ValueError(f"daily goal must be {DAILY_GOAL_MIN}–{DAILY_GOAL_MAX}")
+    done = today_done["reviews"]
+    return {"target": target, "done": done, "remaining": max(0, target - done), "reached": done >= target}
+
+
+def activity(records: dict, now: str, count: int, offset_minutes: int) -> list[dict]:
+    """The last `count` local days ending today, oldest first, with what was done on each."""
+    today = date.fromisoformat(local_day(now, offset_minutes))
+    per_day = days(records, offset_minutes)
+    out = []
+    for i in range(count - 1, -1, -1):
+        d = (today - timedelta(days=i)).isoformat()
+        day = per_day.get(d, _empty())
+        out.append({"day": d, **day, "actions": actions(day), "active": _active(day)})
+    return out
+
+
+def summary(records: dict, now: str, offset_minutes: int, daily_goal: int | None = None) -> dict:
     at = parse_time(now)
     today = date.fromisoformat(local_day(now, offset_minutes))
     per_day = days(records, offset_minutes)
@@ -76,7 +127,8 @@ def summary(records: dict, now: str, offset_minutes: int) -> dict:
     right_week = sum(d["reviews_right"] for d in week)
     answers_week = sum(d["test_answers"] for d in week)
     test_right_week = sum(d["test_right"] for d in week)
-    return {
+    today_done = per_day.get(today.isoformat(), _empty())
+    out = {
         "today": today.isoformat(),
         "words": {"total": len(words), "known": sum(w.get("status") == "known" for w in words),
                   "learning": sum(w.get("status") != "known" for w in words)},
@@ -87,7 +139,7 @@ def summary(records: dict, now: str, offset_minutes: int) -> dict:
             "mature": sum(float(c["interval_days"]) >= MATURE_DAYS for c in cards),
             "due_now": sum(bool(c.get("last_review_at")) and parse_time(c["due_at"]) <= at for c in cards),
         },
-        "today_done": per_day.get(today.isoformat(), _empty()),
+        "today_done": today_done,
         "week": {
             "reviews": reviews_week,
             "review_accuracy": round(100 * right_week / reviews_week, 1) if reviews_week else None,
@@ -98,7 +150,11 @@ def summary(records: dict, now: str, offset_minutes: int) -> dict:
         "month_active_days": sum(_active(d) for d in month),
         "last_14_days": [{"day": (today - timedelta(days=i)).isoformat(),
                           **per_day.get((today - timedelta(days=i)).isoformat(), _empty())} for i in range(13, -1, -1)],
+        "streak": streaks(per_day, today),
     }
+    if daily_goal is not None:
+        out["goal"] = goal(today_done, daily_goal)
+    return out
 
 
 def month(records: dict, year: int, month_number: int, offset_minutes: int) -> list[dict]:
@@ -114,4 +170,5 @@ def month(records: dict, year: int, month_number: int, offset_minutes: int) -> l
     return out
 
 
-__all__ = ["MATURE_DAYS", "days", "local_day", "month", "summary"]
+__all__ = ["DAILY_GOAL_MAX", "DAILY_GOAL_MIN", "MATURE_DAYS", "actions", "activity", "days", "goal", "local_day",
+           "month", "streaks", "summary"]

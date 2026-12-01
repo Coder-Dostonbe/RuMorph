@@ -373,11 +373,32 @@ def _offset(args: dict[str, Any]) -> int:
 
 def _op_stats(args: dict[str, Any]) -> dict[str, Any]:
     """Dashboard numbers from the learner's own records (tilsim_core/stats.py)."""
-    from .stats import summary
+    from .stats import DAILY_GOAL_MAX, DAILY_GOAL_MIN, summary
 
-    _only(args, "records", "now", "offset_minutes")
+    _only(args, "records", "now", "offset_minutes", "daily_goal")
+    target = args.get("daily_goal")
+    if target is not None and not (isinstance(target, int) and not isinstance(target, bool)
+                                   and DAILY_GOAL_MIN <= target <= DAILY_GOAL_MAX):
+        raise BridgeError("invalid_args", f"'daily_goal' must be {DAILY_GOAL_MIN}–{DAILY_GOAL_MAX}")
     try:
-        return summary(_records(args), _now(args), _offset(args))
+        return summary(_records(args), _now(args), _offset(args), target)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise BridgeError("invalid_args", f"bad record: {exc}") from None
+
+
+ACTIVITY_MAX_DAYS = 400
+
+
+def _op_activity(args: dict[str, Any]) -> list[dict[str, Any]]:
+    """The last N days, oldest first, with what was done on each (weekly chart, yearly heatmap)."""
+    from .stats import activity
+
+    _only(args, "records", "now", "days", "offset_minutes")
+    count = args.get("days")
+    if not (isinstance(count, int) and not isinstance(count, bool) and 1 <= count <= ACTIVITY_MAX_DAYS):
+        raise BridgeError("invalid_args", f"'days' must be 1–{ACTIVITY_MAX_DAYS}")
+    try:
+        return activity(_records(args), _now(args), count, _offset(args))
     except (KeyError, TypeError, ValueError) as exc:
         raise BridgeError("invalid_args", f"bad record: {exc}") from None
 
@@ -486,6 +507,7 @@ OPS: dict[str, Callable[[dict[str, Any]], Any]] = {
     "search": _op_search,
     "stats": _op_stats,
     "calendar": _op_calendar,
+    "activity": _op_activity,
     "reading": _op_reading,
     "spellcheck": _op_spellcheck,
     "exercises": _op_exercises,

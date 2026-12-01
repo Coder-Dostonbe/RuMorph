@@ -263,6 +263,16 @@ export interface Summary {
   week: { reviews: number; review_accuracy: number | null; test_accuracy: number | null; reading_minutes: number; active_days: number };
   month_active_days: number;
   last_14_days: DayActivity[];
+  /** Consecutive active days; the current run still counts yesterday while today is not active yet. */
+  streak: { current: number; longest: number; today_active: boolean };
+  /** Present when a daily target was passed: today's card reviews against it. */
+  goal?: { target: number; done: number; remaining: number; reached: boolean };
+}
+
+/** One day of the `activity` range: `actions` = reviews + test answers + readings + words added. */
+export interface ActivityDay extends DayActivity {
+  actions: number;
+  active: boolean;
 }
 
 export const POS_FILTERS = ["NOUN", "ADJF", "VERB", "ADVB", "NPRO", "NUMR", "PREP", "CONJ", "PRCL", "PRED", "INTJ"] as const;
@@ -328,10 +338,13 @@ export const grammar = {
     core.call<Question[]>("exercises", { kind, count, seed, max_rank: maxRank, vocabulary }),
   spellcheck: (text: string, lang: Locale) => core.call<SpellResult>("spellcheck", { text, lang }),
   reading: (text: string) => core.call<PreparedText>("reading", { text }),
-  stats: (records: object, now: string, offset: number) =>
-    core.call<Summary>("stats", { records, now, offset_minutes: offset }),
+  stats: (records: object, now: string, offset: number, dailyGoal?: number) =>
+    core.call<Summary>("stats", { records, now, offset_minutes: offset, ...(dailyGoal === undefined ? {} : { daily_goal: dailyGoal }) }),
   calendar: (records: object, year: number, month: number, offset: number) =>
     core.call<DayActivity[]>("calendar", { records, year, month, offset_minutes: offset }),
+  /** The last `days` local days ending today, oldest first (1–400). */
+  activity: (records: object, now: string, days: number, offset: number) =>
+    core.call<ActivityDay[]>("activity", { records, now, days, offset_minutes: offset }),
   words: (ids: string[], lang: Locale) => core.call<Record<string, WordInfo>>("words", { ids, lang }),
   srsReview: (card: CardState, grade: 0 | 1 | 2 | 3, now: string) =>
     core.call<{ card: CardState }>("srs_review", { card, grade, now }),

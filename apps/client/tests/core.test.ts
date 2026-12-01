@@ -90,6 +90,28 @@ describe("tilsim_core under Pyodide", () => {
     expect(perCall).toBeLessThan(50);
   });
 
+  it("computes the streak, daily goal and a year of activity from a year of history", () => {
+    const now = "2026-11-21T10:00:00Z";
+    // 30 reviews on each of the last 365 days.
+    const reviews = Array.from({ length: 365 * 30 }, (_, i) => ({
+      reviewed_at: new Date(Date.parse("2026-11-21T07:00:00Z") - Math.floor(i / 30) * 86_400_000).toISOString(),
+      grade: 2,
+    }));
+    const records = { reviews };
+    const stats = call<{ streak: { current: number; longest: number }; goal: { done: number; reached: boolean } }>(
+      runtime, "stats", { records, now, offset_minutes: 300, daily_goal: 20 });
+    expect(stats.ok && stats.result.streak).toEqual({ current: 365, longest: 365, today_active: true });
+    expect(stats.ok && stats.result.goal).toEqual({ target: 20, done: 30, remaining: 0, reached: true });
+
+    const t0 = performance.now();
+    const year = call<{ day: string; actions: number; active: boolean }[]>(
+      runtime, "activity", { records, now, days: 371, offset_minutes: 300 });
+    console.log(`activity for 371 days over ${reviews.length} reviews: ${(performance.now() - t0).toFixed(0)} ms`);
+    expect(year.ok && year.result.length).toBe(371);
+    expect(year.ok && year.result.at(-1)).toMatchObject({ day: "2026-11-21", actions: 30, active: true });
+    expect(year.ok && year.result.filter((d) => d.active).length).toBe(365);
+  });
+
   it("refuses bundle paths that escape the package directory", async () => {
     await expect(
       startCore({ version: "x", hash: "x", files: { "../evil.py": "" } }),

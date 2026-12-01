@@ -194,3 +194,26 @@ def test_lexicon_info_and_warmup():
 def test_grammar_ops_validate_their_arguments(op, args, code):
     reply = call({"id": 1, "op": op, "args": args})
     assert reply["ok"] is False and reply["error"]["code"] == code
+
+
+def test_activity_op():
+    now = "2026-11-21T10:00:00Z"
+    records = {"reviews": [{"reviewed_at": "2026-11-21T05:00:00Z", "grade": 2}],
+               "readings": [{"read_at": "2026-11-20T05:00:00Z", "duration_ms": 120000}]}
+    days = ok("activity", records=records, now=now, days=7, offset_minutes=300)
+    assert len(days) == 7 and days[-1]["day"] == "2026-11-21"
+    assert days[-1]["actions"] == 1 and days[-2]["reading_minutes"] == 2 and days[-2]["active"] is True
+
+
+@pytest.mark.parametrize(
+    "args",
+    [{"records": {}, "now": "2026-11-21T10:00:00Z", "days": 0},
+     {"records": {}, "now": "2026-11-21T10:00:00Z", "days": 401},
+     {"records": {}, "now": "2026-11-21T10:00:00Z", "days": True},
+     {"records": {}, "now": "2026-11-21", "days": 7},
+     {"records": {"reviews": [{"grade": 2}]}, "now": "2026-11-21T10:00:00Z", "days": 7},
+     {"records": {}, "now": "2026-11-21T10:00:00Z", "days": 7, "extra": 1}],
+)
+def test_activity_op_validates_its_arguments(args):
+    reply = call({"id": 1, "op": "activity", "args": args})
+    assert reply["ok"] is False and reply["error"]["code"] == "invalid_args"
