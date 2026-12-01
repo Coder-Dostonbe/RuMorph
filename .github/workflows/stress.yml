@@ -1,0 +1,38 @@
+name: Stress (Wiktionary)
+
+# Builds the stress of every form of the lexicon from Wiktionary's Russian entries
+# (tools/stress/build.py, data extracted by wiktextract at kaikki.org) and publishes the result
+# as the asset of the "stress-data" pre-release. A maintainer reviews it and commits it to
+# core/src/tilsim_core/data/ru_stress.json; the app never reads this release.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/stress/**", ".github/workflows/stress.yml"]
+
+concurrency:
+  group: stress
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: Download Wiktionary data and build
+        run: |
+          set -o pipefail
+          uv run --python 3.14 --no-project python tools/stress/build.py --download --out ru_stress.json 2>&1 | tee build.log
+      - name: Publish the result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete stress-data --cleanup-tag --yes || true
+          gh release create stress-data ru_stress.json build.log --prerelease --latest=false \
+            --target "$GITHUB_SHA" --title "Urg'u ma'lumoti (${GITHUB_SHA::7})" \
+            --notes "tools/stress/build.py natijasi (Wiktionary, CC BY-SA 4.0). Ilova bu release'ni o'qimaydi."

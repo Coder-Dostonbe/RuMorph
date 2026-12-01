@@ -28,6 +28,8 @@ jobs:
         run: |
           uv run --python 3.14 --no-project --with pytest python -m pytest -q tools/pronunciation
           uv run --python 3.14 --no-project python tools/pronunciation/build.py --check
+      - name: stress tool
+        run: uv run --python 3.14 --no-project --with pytest python -m pytest -q tools/stress
       - name: lexicon matches its OpenCorpora export
         run: >
           uv run --python 3.14 --no-project
