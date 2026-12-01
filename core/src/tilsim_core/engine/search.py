@@ -12,6 +12,8 @@ searches the user's Uzbek translations itself.
 
 from __future__ import annotations
 
+import unicodedata
+
 from dataclasses import dataclass
 
 from .lexicon import Lexeme, Lexicon, default_lexicon
@@ -49,7 +51,8 @@ def search(query: str, lexicon: Lexicon | None = None, *, pos: str | None = None
     """(total number of hits, the hits from `offset`, at most `limit`)."""
     lexicon = lexicon or default_lexicon()
     rank = ranks(lexicon)
-    key = lookup_key(query.strip())
+    # A word copied from the app keeps its stress mark (рука́); it is not part of the spelling.
+    key = lookup_key(unicodedata.normalize("NFC", query).strip().replace("\u0301", "").replace("\u0300", ""))
     if key and not set(key) <= _CYRILLIC:
         return 0, []
 

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from .grammemes import RARE_USAGE, describe
 from .messages import Message
-from .lexicon import Lexeme, Lexicon, WordForm, default_lexicon
+from .lexicon import Lexeme, Lexicon, WordForm, accent, default_lexicon
 from .normalize import lookup_key, normalize_word
 
 OK, AMBIGUOUS, ERROR = "ok", "ambiguous", "error"
@@ -28,6 +28,8 @@ class Reading:
     lexeme: Lexeme
     form: WordForm
     notes: list[Message] = field(default_factory=list)
+    accented: str | None = None         # the form with its stress mark, when the stress is known
+    lemma_accented: str | None = None
 
     def to_dict(self, lang: str = "uz") -> dict:
         tag = self.form.tag
@@ -36,6 +38,8 @@ class Reading:
             "lemma": self.lexeme.headword,
             "form": self.form.text,
             "form_index": self.form.index,
+            "accented": self.accented or self.form.text,
+            "lemma_accented": self.lemma_accented or self.lexeme.headword,
             "pos": tag.pos,
             "tag": tag.to_dict(),
             "description": tag.describe(lang),
@@ -107,7 +111,12 @@ def analyze(text: str, lexicon: Lexicon | None = None) -> Analysis:
         return result
 
     for lexeme, form in lexicon.lookup(normalized.key):
-        reading = Reading(lexeme, form)
+        reading = Reading(lexeme, form, accented=lexicon.accented(lexeme, form.index),
+                          lemma_accented=lexicon.accented_headword(lexeme))
+        # A stress mark the user typed is checked against the dictionary's, when it has one.
+        stress = lexicon.stress(lexeme, form.index)
+        if normalized.stress_index is not None and stress and normalized.stress_index not in stress:
+            reading.notes.append(Message("stress_differs", {"form": accent(form.text, stress, always=True)}))
         # ё matters for pronunciation: say when it was written as е, and when it does not match.
         if "ё" in form.text and "ё" not in normalized.word and form.text.replace("ё", "е") == normalized.word:
             reading.notes.append(Message("spelled_with_yo", {"form": form.text}))

@@ -196,7 +196,7 @@ function hasForms(rows: Row[]): boolean {
       <summary>{{ m.analyze.extra }} ({{ table.extra.length }})</summary>
       <ul>
         <li v-for="e in table.extra" :key="e.index" :class="{ selected: e.index === selected }">
-          <span lang="ru" class="extra-form">{{ e.form }}</span>
+          <span lang="ru" class="extra-form">{{ e.accented ?? e.form }}</span>
           <span class="muted small">{{ e.description }}</span>
           <small v-if="e.rare" class="muted">({{ m.analyze.rare }})</small>
         </li>

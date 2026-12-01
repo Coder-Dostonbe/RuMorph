@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // About the app, for every user: what it is, its version and the sources of the dictionary and
-// of the pronunciation voices (CC BY, CC BY-SA and Apache 2.0 ask for the attribution; every
+// of the stress marks and of the pronunciation voices (CC BY, CC BY-SA and Apache 2.0 ask for the attribution; every
 // Commons recording is credited here, with its author, licence and file). Technical details are in the admin panel, whose
 // hidden entry is here: tapping the version seven times opens it.
 import { computed, onMounted, ref } from "vue";
@@ -20,6 +20,14 @@ const lexiconSource = computed(() => {
   if (!src) return "";
   return format(m.value.about.lexiconSource, {
     name: src.name, url: src.url, license: src.license, version: `${src.version ?? "?"} (rev. ${src.revision ?? "?"})`,
+  });
+});
+
+const stressSource = computed(() => {
+  const st = g.lexicon?.stress;
+  if (!st) return "";
+  return format(m.value.about.stressSource, {
+    name: st.source.name, url: st.source.url, via: st.source.via ?? "", license: st.source.license, count: st.lexemes,
   });
 });
 
@@ -75,6 +83,7 @@ function tapVersion(): void {
     <div v-if="lexiconSource" class="card">
       <h2>{{ m.about.lexicon }}</h2>
       <p>{{ lexiconSource }}</p>
+      <p v-if="stressSource">{{ stressSource }}</p>
     </div>
 
     <div class="card">

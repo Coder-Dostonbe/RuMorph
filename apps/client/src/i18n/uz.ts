@@ -453,6 +453,7 @@ const uz = {
     title: "Ilova haqida",
     lexicon: "Lug'at",
     lexiconSource: "So'z shakllari {name} ({url}) lug'atidan olingan, litsenziya {license}. Versiya {version}.",
+    stressSource: "Urg'u belgilari {name} ({url}) ma'lumotidan olingan ({via}), litsenziya {license}: {count} ta so'zda. Wiktionary aniq aytmagan shaklda urg'u belgisi qo'yilmaydi.",
     voices: "Talaffuz ovozlari",
     packsSource: "Ovoz paketlari (Sozlamalar → Talaffuz ovozi) Alpha Cephei'ning Vosk TTS modeli ({model}) bilan yaratilgan, litsenziya Apache 2.0 ({url}). Bu ovozlar sun'iy: ba'zi so'zlarda urg'u xato bo'lishi mumkin.",
     recordingsSource: "Talaffuz yozuvlari Wikimedia Commons'dan ({url}), asosan Lingua Libre va The Shtooka Project loyihalaridan olingan: {count} ta so'z. Yozuvlar o'zgartirilmagan holda ijro etiladi.",

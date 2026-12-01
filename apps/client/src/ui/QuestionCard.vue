@@ -36,20 +36,20 @@ const rule = computed(() => (q.value.rule ? g.rules[q.value.rule] ?? null : null
 
     <div class="prompt">
       <template v-if="q.kind === 'case_form'">
-        <span class="lemma" lang="ru">{{ q.lemma }}</span>
+        <span class="lemma" lang="ru">{{ q.lemma_accented ?? q.lemma }}</span>
         <span class="arrow">→</span>
         <span class="target">{{ grammemes.map((c) => g.name(c)).join(", ") }}</span>
       </template>
       <template v-else-if="q.kind === 'conjugation'">
         <span class="lemma" lang="ru">{{ person }} ___</span>
-        <span class="muted">(<span lang="ru">{{ q.lemma }}</span>; {{ g.name(grammemes[0] ?? "") }})</span>
+        <span class="muted">(<span lang="ru">{{ q.lemma_accented ?? q.lemma }}</span>; {{ g.name(grammemes[0] ?? "") }})</span>
       </template>
       <template v-else-if="q.kind === 'preposition'">
         <span class="lemma" lang="ru">{{ q.prompt.preposition }} ___</span>
-        <span class="muted">(<span lang="ru">{{ q.lemma }}</span>; {{ g.name(grammemes[0] ?? "") }})</span>
+        <span class="muted">(<span lang="ru">{{ q.lemma_accented ?? q.lemma }}</span>; {{ g.name(grammemes[0] ?? "") }})</span>
       </template>
       <template v-else>
-        <span class="lemma" lang="ru">{{ q.lemma }}</span>
+        <span class="lemma" lang="ru">{{ q.lemma_accented ?? q.lemma }}</span>
         <span v-if="q.kind !== 'translation'" class="muted">— {{ m.tests.which }}</span>
       </template>
     </div>

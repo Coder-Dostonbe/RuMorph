@@ -260,7 +260,7 @@ function slideEnd(): void {
               <ul class="words" :style="{ containIntrinsicSize: `auto ${Math.ceil(s.items.length / 2) * 64}px` }">
                 <li v-for="w in s.items" :key="w.id">
                   <button type="button" class="word" :class="{ active: w.id === openId }" @click="open(w.id)">
-                    <span class="lemma" lang="ru">{{ w.lemma }}</span>
+                    <span class="lemma" lang="ru">{{ w.lemma_accented ?? w.lemma }}</span>
                     <span v-if="tr.get(w.id)" class="tr" lang="uz">{{ tr.get(w.id) }}</span>
                     <UncheckedMark v-if="tr.entry(w.id)?.verified === false" />
                     <span class="muted small desc">{{ w.description }}</span>
@@ -276,7 +276,7 @@ function slideEnd(): void {
                 <li v-for="r in s.items" :key="r.word.id">
                   <button type="button" class="word" :class="{ active: r.word.id === openId }" @click="open(r.word.id)">
                     <span class="lemma" lang="uz">{{ r.translation }}</span>
-                    <span class="tr" lang="ru">{{ r.word.lemma }}</span>
+                    <span class="tr" lang="ru">{{ r.word.lemma_accented ?? r.word.lemma }}</span>
                     <UncheckedMark v-if="tr.entry(r.word.id)?.verified === false" />
                     <span class="muted small desc">{{ r.word.description }}</span>
                   </button>
@@ -302,7 +302,7 @@ function slideEnd(): void {
         <ul v-if="dir === 'ru_uz'" class="words">
           <li v-for="w in ruHits" :key="w.id">
             <button type="button" class="word" :class="{ active: w.id === openId }" @click="open(w.id)">
-              <span class="lemma" lang="ru">{{ w.lemma }}</span>
+              <span class="lemma" lang="ru">{{ w.lemma_accented ?? w.lemma }}</span>
               <span v-if="tr.get(w.id)" class="tr" lang="uz">{{ tr.get(w.id) }}</span>
               <UncheckedMark v-if="tr.entry(w.id)?.verified === false" />
               <span class="muted small desc">{{ w.description }}</span>
@@ -313,7 +313,7 @@ function slideEnd(): void {
           <li v-for="r in uzHits" :key="r.word.id">
             <button type="button" class="word" :class="{ active: r.word.id === openId }" @click="open(r.word.id)">
               <span class="lemma" lang="uz">{{ r.translation }}</span>
-              <span class="tr" lang="ru">{{ r.word.lemma }}</span>
+              <span class="tr" lang="ru">{{ r.word.lemma_accented ?? r.word.lemma }}</span>
               <UncheckedMark v-if="tr.entry(r.word.id)?.verified === false" />
               <span class="muted small desc">{{ r.word.description }}</span>
             </button>

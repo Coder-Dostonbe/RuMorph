@@ -61,6 +61,11 @@ const current = computed<FlashcardRow | null>(() => {
   const id = s.ids[s.position];
   return cards.cards.find((c) => c.id === id) ?? null;
 });
+/** The word as shown on a card: with its stress mark when it is known. */
+function shown(id: string): string {
+  const w = words.value[id];
+  return w ? w.lemma_accented ?? w.lemma : id.split("|")[0] ?? id;
+}
 const currentWord = computed(() => (current.value ? words.value[current.value.lexeme_id] ?? null : null));
 const currentEntry = computed(() => (current.value ? vocab.byLexeme.get(current.value.lexeme_id) ?? null : null));
 
@@ -177,7 +182,7 @@ async function onNewPerDay(event: Event): Promise<void> {
         <table>
           <tbody>
             <tr v-for="c in sortedCards" :key="c.id">
-              <td lang="ru" class="w">{{ words[c.lexeme_id]?.lemma ?? c.lexeme_id.split("|")[0] }}</td>
+              <td lang="ru" class="w">{{ shown(c.lexeme_id) }}</td>
               <td>{{ tr.get(c.lexeme_id) ?? "" }}</td>
               <td class="muted small">{{ m.cards.directions[c.direction] }}</td>
               <td class="small">{{ m.cards.due }}: {{ formatUntil(c.due_at, m) }}</td>
@@ -197,7 +202,7 @@ async function onNewPerDay(event: Event): Promise<void> {
       <article class="card face">
         <p class="muted small">{{ m.cards.directions[current.direction] }}</p>
         <template v-if="current.direction === 'ru_uz'">
-          <h2 class="prompt" lang="ru">{{ currentWord?.lemma ?? current.lexeme_id.split("|")[0] }}</h2>
+          <h2 class="prompt" lang="ru">{{ shown(current.lexeme_id) }}</h2>
           <p class="muted small">{{ currentWord?.description }}</p>
         </template>
         <h2 v-else class="prompt">{{ tr.get(current.lexeme_id) ?? m.common.testMode }}</h2>
@@ -205,7 +210,7 @@ async function onNewPerDay(event: Event): Promise<void> {
         <div v-if="revealed" class="answer">
           <h2 v-if="current.direction === 'ru_uz'" class="tr">{{ tr.get(current.lexeme_id) ?? m.common.testMode }}</h2>
           <template v-else>
-            <h2 class="tr" lang="ru">{{ currentWord?.lemma ?? current.lexeme_id.split("|")[0] }}</h2>
+            <h2 class="tr" lang="ru">{{ shown(current.lexeme_id) }}</h2>
             <p class="muted small">{{ currentWord?.description }}</p>
           </template>
           <p v-if="!currentWord" class="alert warn">{{ m.cards.missingWord }}</p>
@@ -213,7 +218,7 @@ async function onNewPerDay(event: Event): Promise<void> {
             <span class="muted small">{{ m.cards.keyForms }}</span>
             <ul>
               <li v-for="f in currentWord.key_forms" :key="f.index">
-                <span lang="ru" class="kf">{{ f.form }}</span> <span class="muted small">{{ formLabel(f.grammemes) }}</span>
+                <span lang="ru" class="kf">{{ f.accented ?? f.form }}</span> <span class="muted small">{{ formLabel(f.grammemes) }}</span>
               </li>
             </ul>
           </div>

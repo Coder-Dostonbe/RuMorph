@@ -67,8 +67,8 @@ DOWNLOADS = (
     "https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz",
 )
 SOURCE = {
-    "name": "Wiktionary (English edition), Russian entries",
-    "url": "https://en.wiktionary.org",
+    "name": "Wiktionary",
+    "url": "https://en.wiktionary.org",           # the English edition's Russian entries
     "via": "wiktextract, https://kaikki.org",
     "license": "CC BY-SA 4.0",
 }

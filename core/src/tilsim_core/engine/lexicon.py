@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from importlib import resources
 
-from .normalize import lookup_key
+from .normalize import STRESS, VOWELS, lookup_key
 from .tag import Tag
 
 
@@ -93,6 +93,11 @@ class Lexicon:
         # has one reading, a tuple when it has several. Packed this way the index of a few
         # thousand lexemes stays small, which keeps the app's memory snapshot small.
         self._index: dict[str, int | tuple[int, ...]] | None = None
+        # Stress from data/ru_stress.json: lexeme id -> one character per form ("0" unknown,
+        # "1".. the n-th vowel, "*" several, listed in _stress_variants).
+        self._stress: dict[str, str] = {}
+        self._stress_variants: dict[str, dict[str, list[int]]] = {}
+        self.stress_source: dict | None = None
 
     @classmethod
     def from_package(cls, data: dict) -> Lexicon:
@@ -159,6 +164,49 @@ class Lexicon:
     def lookup(self, key: str) -> list[tuple[Lexeme, WordForm]]:
         return [(lexeme, lexeme.forms[i]) for lexeme, i in self.entries(key)]
 
+    def add_stress(self, data: dict) -> int:
+        """Stress marks for the lexemes of this lexicon (tools/stress). A lexeme whose paradigm no
+        longer has the same number of forms is skipped: its stress would land on the wrong forms.
+        Returns the number of lexemes that got stress."""
+        if data.get("format") != "zabon-stress" or data.get("version") != 1:
+            raise LexiconError("not a zabon-stress file of version 1")
+        added = 0
+        variants = data.get("variants") or {}
+        for lexeme_id, codes in (data.get("stress") or {}).items():
+            lexeme = self.lexemes.get(lexeme_id)
+            if lexeme is None or not isinstance(codes, str) or len(codes) != len(lexeme.rows):
+                continue
+            self._stress[lexeme_id] = codes
+            if lexeme_id in variants:
+                self._stress_variants[lexeme_id] = variants[lexeme_id]
+            added += 1
+        self.stress_source = data.get("source")
+        return added
+
+    def stress(self, lexeme: Lexeme, index: int) -> tuple[int, ...]:
+        """Character indices of the stressed vowels of a form; () when the stress is not known."""
+        codes = self._stress.get(lexeme.id)
+        if codes is None or not 0 <= index < len(codes):
+            return ()
+        code = codes[index]
+        if code == "0":
+            return ()
+        vowels = [i for i, ch in enumerate(lexeme.forms[index].text) if ch in VOWELS]
+        numbers = (self._stress_variants.get(lexeme.id, {}).get(str(index), []) if code == "*"
+                   else [ord(code) - ord("0")])
+        if not numbers or not all(1 <= n <= len(vowels) for n in numbers):
+            return ()
+        return tuple(vowels[n - 1] for n in numbers)
+
+    def accented(self, lexeme: Lexeme, index: int) -> str:
+        """The form with a stress mark (молоко́) where a reader needs one; the plain form otherwise."""
+        return accent(lexeme.forms[index].text, self.stress(lexeme, index))
+
+    def accented_headword(self, lexeme: Lexeme) -> str:
+        headword = lexeme.headword
+        index = next((f.index for f in lexeme.forms if f.text == headword), 0)
+        return self.accented(lexeme, index)
+
     def by_lemma(self, lemma: str) -> list[Lexeme]:
         key = lookup_key(lemma)
         return [lx for lx in self.lexemes.values() if key in (lookup_key(lx.lemma), lookup_key(lx.headword))]
@@ -168,7 +216,25 @@ class Lexicon:
             "packages": self.packages,
             "lexemes": len(self.lexemes),
             "forms": sum(len(lx.rows) for lx in self.lexemes.values()),
+            "stress": {"source": self.stress_source, "lexemes": len(self._stress)} if self._stress else None,
         }
+
+
+def accent(text: str, stress: tuple[int, ...] | frozenset[int], always: bool = False) -> str:
+    """Puts U+0301 after the stressed vowels. Nothing is marked in a word of one vowel, or when
+    the only stressed vowel is ё, which is always stressed: that is how dictionaries print it.
+    `always` marks those too (to show where a stress a reader typed should have been)."""
+    vowels = sum(ch in VOWELS for ch in text)
+    if not stress:
+        return text
+    if not always and (vowels < 2 or (len(stress) == 1 and text[next(iter(stress))] == "ё")):
+        return text
+    out = []
+    for i, ch in enumerate(text):
+        out.append(ch)
+        if i in stress:
+            out.append(STRESS)
+    return "".join(out)
 
 
 _default: Lexicon | None = None
@@ -179,5 +245,9 @@ def default_lexicon() -> Lexicon:
     global _default
     if _default is None:
         text = resources.files("tilsim_core.data").joinpath("ru_core.json").read_text(encoding="utf-8")
-        _default = Lexicon.from_package(json.loads(text))
+        lexicon = Lexicon.from_package(json.loads(text))
+        stress = resources.files("tilsim_core.data").joinpath("ru_stress.json")
+        if stress.is_file():
+            lexicon.add_stress(json.loads(stress.read_text(encoding="utf-8")))
+        _default = lexicon
     return _default

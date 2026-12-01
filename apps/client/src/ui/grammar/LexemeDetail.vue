@@ -41,7 +41,7 @@ const selectedIndex = computed(() => (info.value?.id === props.id ? props.select
     <template v-else-if="info">
       <header class="head">
         <div>
-          <h2 lang="ru">{{ info.lemma }}</h2>
+          <h2 lang="ru">{{ info.lemma_accented ?? info.lemma }}</h2>
           <PronounceButton :lemma="info.lemma" />
           <TranslationLine :word="{ id: info.id, lemma: info.lemma }" />
           <p class="muted small">{{ info.description }}</p>

@@ -55,6 +55,11 @@ TEXTS: dict[str, dict[str, str]] = {
         "ru": "«{word}» нет в словаре. Движок не угадывает неизвестные слова.",
         "en": "“{word}” is not in the dictionary. The engine does not guess unknown words.",
     },
+    "stress_differs": {
+        "uz": "Urg'u boshqa bo'g'inda: {form}.",
+        "ru": "Ударение на другом слоге: {form}.",
+        "en": "The stress falls on another syllable: {form}.",
+    },
     "spelled_with_yo": {
         "uz": "To'g'ri yozilishi: {form} (ё bilan).",
         "ru": "Правильное написание: {form} (с ё).",

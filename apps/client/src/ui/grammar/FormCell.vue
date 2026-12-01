@@ -18,7 +18,7 @@ function isSelected(cell: Cell): boolean {
   <span v-else class="forms">
     <span v-for="(cell, i) in cells" :key="i" class="form"
       :class="{ selected: isSelected(cell), rare: cell.rare, variant: cell.variant }">
-      <span lang="ru">{{ cell.form }}</span>
+      <span lang="ru">{{ cell.accented ?? cell.form }}</span>
       <template v-if="quiet" />
       <small v-else-if="cell.rare" class="mark">{{ m.analyze.rare }}</small>
       <small v-else-if="cell.variant" class="mark">{{ m.analyze.variant }}</small>

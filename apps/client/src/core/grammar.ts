@@ -20,7 +20,11 @@ export interface Government {
 export interface Reading {
   lexeme: string;
   lemma: string;
+  /** The lemma with its stress mark (рука́) when the stress is known; otherwise the lemma. */
+  lemma_accented?: string;
   form: string;
+  /** The form with its stress mark when the stress is known; otherwise the form. */
+  accented?: string;
   form_index: number;
   pos: string | null;
   description: string;
@@ -56,6 +60,8 @@ export interface PhraseAnalysis {
 
 export interface Cell {
   form: string;
+  /** Present when the stress is known and worth marking (more than one vowel, not ё). */
+  accented?: string;
   index?: number;
   also?: number[];
   rare?: boolean;
@@ -71,6 +77,7 @@ export interface Row {
 
 export interface ExtraForm {
   form: string;
+  accented?: string;
   index: number;
   tag: string;
   rare: boolean;
@@ -138,6 +145,8 @@ export interface Profile {
 export interface WordSummary {
   id: string;
   lemma: string;
+  /** The headword with its stress mark when the stress is known; otherwise the headword. */
+  lemma_accented?: string;
   pos: string | null;
   description: string;
   frequency: number | null;
@@ -151,6 +160,7 @@ export interface SearchResult {
 
 export interface KeyForm {
   form: string;
+  accented?: string;
   grammemes: string[];
   index: number;
 }
@@ -190,6 +200,8 @@ export interface Question {
   kind: ExerciseKind;
   lexeme: string;
   lemma: string;
+  /** The lemma with its stress mark when it is known (the options stay plain). */
+  lemma_accented?: string;
   prompt: { grammemes?: string[]; preposition?: string; case?: string };
   options: string[];
   answer: number;
@@ -259,6 +271,7 @@ export type PosFilter = (typeof POS_FILTERS)[number];
 export interface LexemeInfo {
   id: string;
   lemma: string;
+  lemma_accented?: string;
   pos: string | null;
   description: string;
   source: string;
@@ -296,6 +309,8 @@ export interface LexiconInfo {
   packages: { package: string; version: string; description: string; source: LexiconSource }[];
   lexemes: number;
   forms: number;
+  /** Where the stress marks come from (tools/stress); null when the app has none. */
+  stress?: { source: LexiconSource & { extracted?: string | null }; lexemes: number } | null;
 }
 
 export const grammar = {

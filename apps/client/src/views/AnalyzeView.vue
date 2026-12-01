@@ -148,8 +148,8 @@ const word = computed(() =>
             <li v-for="(r, i) in result.readings" :key="`${r.lexeme}:${r.form_index}:${i}`"
               :class="{ active: selected?.lexeme === r.lexeme && selected?.form_index === r.form_index }">
               <div class="reading-main">
-                <span class="form" lang="ru">{{ r.form }}</span>
-                <span class="muted small">{{ m.analyze.lemma }}: <span lang="ru">{{ r.lemma }}</span></span>
+                <span class="form" lang="ru">{{ r.accented ?? r.form }}</span>
+                <span class="muted small">{{ m.analyze.lemma }}: <span lang="ru">{{ r.lemma_accented ?? r.lemma }}</span></span>
               </div>
               <p class="desc">{{ r.description }}</p>
               <p v-if="r.government" class="small gov">{{ g.name(r.government.case) }} — {{ r.government.meaning }}</p>

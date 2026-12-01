@@ -454,6 +454,7 @@ const ru: Messages = {
     title: "О приложении",
     lexicon: "Словарь",
     lexiconSource: "Словоформы взяты из словаря {name} ({url}), лицензия {license}. Версия {version}.",
+    stressSource: "Ударения взяты из {name} ({url}, через {via}), лицензия {license}: в {count} словах. Если Викисловарь не указывает ударение точно, знак не ставится.",
     voices: "Голоса для произношения",
     packsSource: "Голосовые пакеты (Настройки → Голос произношения) созданы моделью Vosk TTS от Alpha Cephei ({model}), лицензия Apache 2.0 ({url}). Это синтетические голоса: в некоторых словах ударение может быть неверным.",
     recordingsSource: "Записи произношения взяты с Wikimedia Commons ({url}), в основном из проектов Lingua Libre и The Shtooka Project: {count} слов. Записи воспроизводятся без изменений.",

@@ -169,7 +169,7 @@ def _compound_future(lexeme: Lexeme, auxiliary: Lexeme | None) -> list[dict] | N
         for number in ("sing", "plur"):
             aux = auxiliary.form("VERB", "futr", "indc", person, number, exclude=tuple(NOT_MAIN))
             cells.append([{"form": f"{aux.text} {infinitive.text}", "constructed": True,
-                           "rule": "verb.future_compound"}] if aux else [])
+                           "rule": "verb.future_compound", "parts": [aux.index, infinitive.index]}] if aux else [])
         rows.append({"key": person, "cells": cells})
     return rows
 

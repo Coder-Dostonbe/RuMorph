@@ -454,6 +454,7 @@ const en: Messages = {
     title: "About",
     lexicon: "Dictionary",
     lexiconSource: "Word forms come from the {name} dictionary ({url}), licence {license}. Version {version}.",
+    stressSource: "Stress marks come from {name} ({url}, via {via}), licence {license}: in {count} words. Where Wiktionary does not state the stress for certain, no mark is shown.",
     voices: "Pronunciation voices",
     packsSource: "The voice packs (Settings → Pronunciation voice) were made with Alpha Cephei's Vosk TTS model ({model}), licence Apache 2.0 ({url}). These voices are synthetic: the stress may be wrong in some words.",
     recordingsSource: "The pronunciation recordings come from Wikimedia Commons ({url}), mostly from the Lingua Libre and The Shtooka Project projects: {count} words. They are played unchanged.",

@@ -113,8 +113,35 @@ def _op_lexeme(args: dict[str, Any]) -> dict[str, Any]:
         "frequency": lexeme.freq,
         "rank": ranks(lexicon).get(lexeme.id),
         "profile": profile.to_dict(lang) if profile else None,
-        "table": _describe_extra(paradigm_table(lexeme, lexicon), lang),
+        "lemma_accented": lexicon.accented_headword(lexeme),
+        "table": _accents(_describe_extra(paradigm_table(lexeme, lexicon), lang), lexeme, lexicon),
     }
+
+
+def _accents(table: Any, lexeme: Any, lexicon: Any) -> Any:
+    """Adds "accented" (the form with its stress mark) to every form of a table whose stress is
+    known. The compound future (буду читать) is accented from its two parts."""
+    auxiliary = None
+    stack = [table]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, list):
+            stack.extend(node)
+        elif isinstance(node, dict):
+            if isinstance(node.get("form"), str) and isinstance(node.get("index"), int):
+                text = lexicon.accented(lexeme, node["index"])
+                if text != node["form"]:
+                    node["accented"] = text
+            elif node.get("constructed") and isinstance(node.get("parts"), list):
+                if auxiliary is None:
+                    auxiliary = next((lx for lx in lexicon.by_lemma("быть") if lx.pos == "INFN"), None)
+                if auxiliary is not None:
+                    aux, inf = node["parts"]
+                    text = f"{lexicon.accented(auxiliary, aux)} {lexicon.accented(lexeme, inf)}"
+                    if text != node["form"]:
+                        node["accented"] = text
+            stack.extend(v for v in node.values() if isinstance(v, (dict, list)))
+    return table
 
 
 def _describe_extra(table: dict[str, Any], lang: str) -> dict[str, Any]:
@@ -127,11 +154,12 @@ def _describe_extra(table: dict[str, Any], lang: str) -> dict[str, Any]:
 
 
 def _summary(lexeme: Any, lang: str, rank: int | None) -> dict[str, Any]:
-    from .engine import Tag
+    from .engine import Tag, default_lexicon
 
     return {
         "id": lexeme.id,
         "lemma": lexeme.headword,
+        "lemma_accented": default_lexicon().accented_headword(lexeme),
         "pos": lexeme.pos,
         "description": Tag(",".join(lexeme.lemma_tag.lexical)).describe(lang),
         "frequency": lexeme.freq,
@@ -176,7 +204,8 @@ def _op_words(args: dict[str, Any]) -> dict[str, Any]:
     for lexeme_id in ids:
         lexeme = lexicon.lexemes.get(lexeme_id)
         if lexeme is not None:
-            out[lexeme_id] = {**_summary(lexeme, lang, rank.get(lexeme_id)), "key_forms": key_forms(lexeme)}
+            out[lexeme_id] = {**_summary(lexeme, lang, rank.get(lexeme_id)),
+                              "key_forms": _accents(key_forms(lexeme), lexeme, lexicon)}
     return out
 
 
@@ -412,7 +441,8 @@ def _op_inflect(args: dict[str, Any]) -> dict[str, Any]:
 
     _only(args, "id", "grammemes", "lang")
     lang = _lang(args)
-    lexeme = default_lexicon().lexemes.get(_string(args, "id"))
+    lexicon = default_lexicon()
+    lexeme = lexicon.lexemes.get(_string(args, "id"))
     if lexeme is None:
         raise BridgeError("not_found", "no lexeme with this id")
     grammemes = args.get("grammemes")
@@ -422,7 +452,8 @@ def _op_inflect(args: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": lexeme.id,
         "lemma": lexeme.headword,
-        "forms": [{"form": f.text, "index": f.index, "tag": f.tag.to_dict(), "description": f.tag.describe(lang),
+        "forms": [{"form": f.text, "accented": lexicon.accented(lexeme, f.index), "index": f.index,
+                   "tag": f.tag.to_dict(), "description": f.tag.describe(lang),
                    "rare": bool(RARE_USAGE & f.tag.grammemes)} for f in lexeme.find(*grammemes)],
     }
 

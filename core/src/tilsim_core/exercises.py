@@ -45,7 +45,13 @@ class Question:
     extra: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
-        return {"kind": self.kind, "lexeme": self.lexeme, "lemma": self.lemma, "prompt": self.prompt,
+        lexicon = default_lexicon()
+        lexeme = lexicon.lexemes.get(self.lexeme)
+        # The word as shown in the question, with its stress mark when it is known. The options
+        # stay plain: the answer is compared with them.
+        accented = lexicon.accented_headword(lexeme) if lexeme is not None and lexeme.headword == self.lemma else self.lemma
+        return {"kind": self.kind, "lexeme": self.lexeme, "lemma": self.lemma, "lemma_accented": accented,
+                "prompt": self.prompt,
                 "options": self.options, "answer": self.answer, "rule": self.rule, **self.extra}
 
 
