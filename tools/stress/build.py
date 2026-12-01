@@ -42,6 +42,7 @@ Standard library only.
 from __future__ import annotations
 
 import argparse
+import email.utils
 import gzip
 import io
 import json
@@ -292,12 +293,12 @@ def read_entries(lines: Iterable[str], words: set[str], dump=None) -> dict[str, 
 FLAGS = ("short-form", "comparative", "superlative")
 
 
-def _compatible(oc: dict[str, str], wk: dict[str, frozenset[str]], flags: set[str]) -> bool:
+def _compatible(oc: dict[str, set[str]], wk: dict[str, frozenset[str]], flags: set[str]) -> bool:
     for category, values in wk.items():
         if category in FLAGS:
             if category not in flags:
                 return False
-        elif category in oc and oc[category] not in values:
+        elif category in oc and not oc[category] & values:
             return False
     return True
 
@@ -313,11 +314,12 @@ def oc_flags(grammemes: set[str]) -> set[str]:
     return flags
 
 
-def _oc_grammemes(grammemes: Iterable[str]) -> dict[str, str]:
-    out = {}
+def _oc_grammemes(grammemes: Iterable[str]) -> dict[str, set[str]]:
+    """By category. A category can hold two values: a noun of mixed animacy (вирус) is both."""
+    out: dict[str, set[str]] = defaultdict(set)
     for g in grammemes:
         if g in CATEGORY_OF:
-            out[CATEGORY_OF[g]] = g
+            out[CATEGORY_OF[g]].add(g)
     return out
 
 
@@ -612,6 +614,8 @@ def download(target: Path) -> tuple[Path, str | None]:
             with urllib.request.urlopen(request, timeout=120) as response:
                 path = target.with_suffix(".gz") if url.endswith(".gz") else target
                 modified = response.headers.get("Last-Modified")
+                if modified:
+                    modified = email.utils.parsedate_to_datetime(modified).date().isoformat()
                 with path.open("wb") as out:
                     while chunk := response.read(1 << 20):
                         out.write(chunk)
