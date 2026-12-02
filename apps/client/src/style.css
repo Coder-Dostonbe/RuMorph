@@ -353,12 +353,17 @@ select.input {
   white-space: nowrap;
 }
 
+/* Reduced motion: transitions jump to their end, and looping animations (skeleton shimmer,
+   loading) play once instantly instead of looping very fast. Script-driven motion checks
+   ui/motion.ts (reducedMotion). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
