@@ -10,7 +10,9 @@ import { useI18n } from "../../i18n";
 import { useAdmin } from "../../stores/admin";
 import { useSettings } from "../../stores/settings";
 import AppIcon from "../AppIcon.vue";
+import { reducedMotion } from "../motion";
 import { useLiquidShape } from "./liquidShape";
+import { magnification } from "./magnify";
 
 const m = useI18n();
 const route = useRoute();
@@ -54,12 +56,48 @@ function onEnter(event: PointerEvent, index: number): void {
   hot.value = index;
 }
 
+// Magnification: each item's --mag (0–1) drives its icon and label in CSS; set directly on the
+// elements, once per frame at most, so the pointer never re-renders the menu.
+let magFrame = 0;
+let pointerY: number | null = null;
+
+function setMags(values: number[]): void {
+  links.forEach((link, i) => link?.style.setProperty("--mag", String(values[i] ?? 0)));
+}
+
+function applyMags(): void {
+  magFrame = 0;
+  const nav = navEl.value;
+  if (!nav || pointerY === null) return;
+  const items = links.filter((l): l is HTMLElement => !!l);
+  const height = items[0]?.offsetHeight ?? 0;
+  setMags(magnification(pointerY, links.map((l) => (l ? l.offsetTop + l.offsetHeight / 2 : -1e6)), height, reducedMotion.value));
+}
+
+function onMove(event: PointerEvent): void {
+  if (event.pointerType === "touch" || !finePointer?.matches || !navEl.value) return;
+  pointerY = event.clientY - navEl.value.getBoundingClientRect().top;
+  if (!magFrame) magFrame = requestAnimationFrame(applyMags);
+}
+
+function onLeave(): void {
+  hot.value = null;
+  pointerY = null;
+  if (magFrame) cancelAnimationFrame(magFrame);
+  magFrame = 0;
+  setMags([]);
+}
+
 function onFocus(event: FocusEvent, index: number): void {
-  if ((event.target as HTMLElement).matches(":focus-visible")) hot.value = index;
+  if (!(event.target as HTMLElement).matches(":focus-visible")) return;
+  hot.value = index;
+  setMags(links.map((_, i) => (i === index ? 1 : 0)));
 }
 
 function onFocusOut(event: FocusEvent): void {
-  if (!navEl.value?.contains(event.relatedTarget as Node | null)) hot.value = null;
+  if (navEl.value?.contains(event.relatedTarget as Node | null)) return;
+  hot.value = null;
+  if (pointerY === null) setMags([]);
 }
 
 // The first route (a deep link, or the page the app reopened on) places the glass directly;
@@ -81,7 +119,10 @@ onMounted(() => {
     observer.observe(navEl.value);
   }
 });
-onBeforeUnmount(() => observer?.disconnect());
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  if (magFrame) cancelAnimationFrame(magFrame);
+});
 </script>
 
 <template>
@@ -94,7 +135,8 @@ onBeforeUnmount(() => observer?.disconnect());
       </div>
     </div>
 
-    <nav id="sidebar-nav" ref="navEl" class="links" :aria-label="m.nav.menu" @pointerleave="hot = null" @focusout="onFocusOut">
+    <nav id="sidebar-nav" ref="navEl" class="links" :aria-label="m.nav.menu" @pointermove="onMove" @pointerleave="onLeave"
+      @focusout="onFocusOut">
       <svg ref="svgEl" class="glass" :class="{ hidden: !shown }" aria-hidden="true">
         <defs>
           <linearGradient id="zl-fill" x1="0" y1="0" x2="0" y2="1">
@@ -252,25 +294,41 @@ onBeforeUnmount(() => observer?.disconnect());
   justify-content: center;
   padding: 0;
 }
+/* Dock-style magnification: --mag (0–1, set from the pointer's distance in script) scales the
+   icon with a cyan glow, and grows, shifts, brightens and warms the label. Transforms only, so the
+   items never move; the font weight eases along the variable font's axis. */
+.side-link {
+  --mag: 0;
+}
+.side-link .icon {
+  transform: scale(calc(1 + var(--mag) * 0.38));
+  filter: drop-shadow(0 0 calc(var(--mag) * 8px) rgb(36 213 245 / 55%));
+  transition: transform 180ms var(--ease-out), color var(--dur-2) var(--ease), filter 180ms var(--ease-out);
+}
 .label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  transform-origin: left center;
+  transform: translateX(calc(var(--mag) * 7px)) scale(calc(1 + var(--mag) * 0.09));
+  font-weight: calc(550 + var(--mag) * 170);
+  color: color-mix(in srgb, var(--on-brand) calc(var(--mag) * 100%), var(--on-brand-muted));
+  text-shadow: 0 0 calc(var(--mag) * 14px) rgb(255 212 90 / calc(var(--mag) * 40%));
+  transition: transform 180ms var(--ease-out), font-weight 180ms var(--ease-out), color 180ms var(--ease), text-shadow 180ms var(--ease);
 }
-.side-link .icon {
-  transition: transform var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease), filter var(--dur-2) var(--ease);
-}
-.side-link.hot {
+.side-link.hot,
+.side-link.hot .label {
   color: var(--on-brand);
 }
 .side-link.hot .icon {
-  transform: scale(1.1);
   color: var(--side-cyan);
-  filter: drop-shadow(0 0 6px rgb(36 213 245 / 45%));
 }
-.side-link.current {
+.side-link.current,
+.side-link.current .label {
   color: var(--on-brand);
-  font-weight: var(--fw-bold);
+}
+.side-link.current .label {
+  font-weight: max(var(--fw-bold), calc(550 + var(--mag) * 170));
 }
 /* The current page keeps its marker wherever the indicator is. */
 .side-link.current::before {
@@ -281,7 +339,9 @@ onBeforeUnmount(() => observer?.disconnect());
   bottom: 28%;
   width: 3px;
   border-radius: 3px;
-  background: var(--side-cyan);
+  /* Amber marks the selected page; cyan belongs to the moving glass. */
+  background: linear-gradient(180deg, #ffd45a, #ff9a23);
+  box-shadow: 0 0 8px rgb(255 154 35 / 45%);
 }
 .collapsed .side-link.current::before {
   left: -0.5rem;
