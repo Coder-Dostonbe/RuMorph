@@ -100,6 +100,20 @@ def goal(today_done: dict, target: int) -> dict:
     return {"target": target, "done": done, "remaining": max(0, target - done), "reached": done >= target}
 
 
+def week_days(per_day: dict[str, dict], today: date, daily_goal: int | None = None) -> list[dict]:
+    """The last 7 days, oldest first, each `goal` (reviews reached today's target — the current
+    target, applied to every day), `active` (any activity) or `empty`."""
+    out = []
+    for i in range(6, -1, -1):
+        d = (today - timedelta(days=i)).isoformat()
+        day = per_day.get(d, _empty())
+        state = "empty"
+        if _active(day):
+            state = "goal" if daily_goal is not None and day["reviews"] >= daily_goal else "active"
+        out.append({"day": d, "state": state})
+    return out
+
+
 def activity(records: dict, now: str, count: int, offset_minutes: int) -> list[dict]:
     """The last `count` local days ending today, oldest first, with what was done on each."""
     today = date.fromisoformat(local_day(now, offset_minutes))
@@ -145,12 +159,14 @@ def summary(records: dict, now: str, offset_minutes: int, daily_goal: int | None
             "review_accuracy": round(100 * right_week / reviews_week, 1) if reviews_week else None,
             "test_accuracy": round(100 * test_right_week / answers_week, 1) if answers_week else None,
             "reading_minutes": sum(d["reading_minutes"] for d in week),
+            "tests": sum(d["tests"] for d in week),
             "active_days": sum(_active(d) for d in week),
         },
         "month_active_days": sum(_active(d) for d in month),
         "last_14_days": [{"day": (today - timedelta(days=i)).isoformat(),
                           **per_day.get((today - timedelta(days=i)).isoformat(), _empty())} for i in range(13, -1, -1)],
         "streak": streaks(per_day, today),
+        "last_7_days": week_days(per_day, today, daily_goal),
     }
     if daily_goal is not None:
         out["goal"] = goal(today_done, daily_goal)
@@ -171,4 +187,4 @@ def month(records: dict, year: int, month_number: int, offset_minutes: int) -> l
 
 
 __all__ = ["DAILY_GOAL_MAX", "DAILY_GOAL_MIN", "MATURE_DAYS", "actions", "activity", "days", "goal", "local_day",
-           "month", "streaks", "summary"]
+           "month", "streaks", "summary", "week_days"]

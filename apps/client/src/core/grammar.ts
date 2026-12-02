@@ -260,13 +260,15 @@ export interface Summary {
   words: { total: number; known: number; learning: number };
   cards: { total: number; new: number; learning: number; mature: number; due_now: number };
   today_done: Omit<DayActivity, "day">;
-  week: { reviews: number; review_accuracy: number | null; test_accuracy: number | null; reading_minutes: number; active_days: number };
+  week: { reviews: number; review_accuracy: number | null; test_accuracy: number | null; reading_minutes: number; tests: number; active_days: number };
   month_active_days: number;
   last_14_days: DayActivity[];
   /** Consecutive active days; the current run still counts yesterday while today is not active yet. */
   streak: { current: number; longest: number; today_active: boolean };
   /** Present when a daily target was passed: today's card reviews against it. */
   goal?: { target: number; done: number; remaining: number; reached: boolean };
+  /** Oldest first. `goal`: that day's reviews reached the current daily target. */
+  last_7_days: { day: string; state: "goal" | "active" | "empty" }[];
 }
 
 /** One day of the `activity` range: `actions` = reviews + test answers + readings + words added. */

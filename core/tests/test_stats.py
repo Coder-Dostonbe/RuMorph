@@ -42,7 +42,7 @@ def test_summary_counts_the_records():
     assert s["today_done"]["reviews"] == 3 and s["today_done"]["reviews_right"] == 2
     assert s["today_done"]["tests"] == 1 and s["today_done"]["test_right"] == 7
     assert s["week"]["reviews"] == 3 and s["week"]["review_accuracy"] == 66.7
-    assert s["week"]["test_accuracy"] == 70.0 and s["week"]["reading_minutes"] == 10
+    assert s["week"]["test_accuracy"] == 70.0 and s["week"]["reading_minutes"] == 10 and s["week"]["tests"] == 1
     assert s["week"]["active_days"] == 2 and s["month_active_days"] == 4
     assert len(s["last_14_days"]) == 14 and s["last_14_days"][-1]["day"] == "2026-11-21"
 
@@ -117,6 +117,19 @@ def test_goal_counts_todays_reviews():
 def test_summary_has_a_goal_only_when_a_target_is_given():
     assert "goal" not in summary(records(), NOW, TASHKENT)
     assert summary(records(), NOW, TASHKENT, 5)["goal"] == {"target": 5, "done": 3, "remaining": 2, "reached": False}
+
+
+def test_last_7_days_mark_goal_active_and_empty_days():
+    reviews = [{"reviewed_at": "2026-11-21T07:00:00Z", "grade": 2}] * 5 + [{"reviewed_at": "2026-11-19T07:00:00Z", "grade": 2}]
+    records = {"reviews": reviews, **_on("2026-11-16", kind="words")}
+    week = summary(records, NOW, TASHKENT, 5)["last_7_days"]
+    assert [d["day"] for d in week] == [f"2026-11-{n}" for n in range(15, 22)]
+    assert [d["state"] for d in week] == ["empty", "active", "empty", "empty", "active", "empty", "goal"]
+
+
+def test_last_7_days_without_a_target_has_no_goal_days():
+    week = summary(records(), NOW, TASHKENT)["last_7_days"]
+    assert {d["state"] for d in week} <= {"active", "empty"} and week[-1]["state"] == "active"
 
 
 def test_activity_lists_the_last_days_oldest_first():
