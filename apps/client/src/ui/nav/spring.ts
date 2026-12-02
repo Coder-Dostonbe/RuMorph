@@ -7,7 +7,13 @@ export interface SpringState {
   v: number;
 }
 
-type SpringParams = Pick<typeof SPRING, "stiffness" | "damping" | "mass" | "restDelta" | "restSpeed">;
+export interface SpringParams {
+  stiffness: number;
+  damping: number;
+  mass: number;
+  restDelta: number;
+  restSpeed: number;
+}
 
 /** Advances the spring by `dt` seconds in small steps. Frames down to 10 fps keep real time;
  *  a longer gap (a tab coming back from the background) is capped, so nothing jumps. */

@@ -12,6 +12,11 @@ export const SPRING = {
   restSpeed: 5,
 } as const;
 
+/** The desktop sidebar's liquid glass: the head runs to the target, the slower tail follows, and
+ *  the gap between them is what stretches and pinches the shape. */
+export const LIQUID_HEAD = { ...SPRING, stiffness: 380, damping: 28 } as const;
+export const LIQUID_TAIL = { ...SPRING, stiffness: 160, damping: 21 } as const;
+
 const query = typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
 /** True while the system asks for reduced motion: no springs, sweeps or count-up then. */

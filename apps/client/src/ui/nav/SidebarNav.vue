@@ -10,7 +10,7 @@ import { useI18n } from "../../i18n";
 import { useAdmin } from "../../stores/admin";
 import { useSettings } from "../../stores/settings";
 import AppIcon from "../AppIcon.vue";
-import { useLiquidIndicator } from "./liquid";
+import { useLiquidShape } from "./liquidShape";
 
 const m = useI18n();
 const route = useRoute();
@@ -24,12 +24,18 @@ const targetIndex = computed(() => hot.value ?? activeIndex.value);
 const collapsed = computed(() => settings.sidebarCollapsed);
 
 const navEl = ref<HTMLElement | null>(null);
-const blobEl = ref<HTMLElement | null>(null);
-const neckEl = ref<HTMLElement | null>(null);
-const sheenEl = ref<HTMLElement | null>(null);
+const svgEl = ref<SVGSVGElement | null>(null);
+const fillEl = ref<SVGPathElement | null>(null);
+const clipEl = ref<SVGPathElement | null>(null);
+const rimEl = ref<SVGPathElement | null>(null);
+const edgeEl = ref<SVGPathElement | null>(null);
+const lightsEl = ref<SVGGElement | null>(null);
+const sheenEl = ref<SVGRectElement | null>(null);
 const links: (HTMLElement | null)[] = [];
-const liquid = useLiquidIndicator("y", blobEl, neckEl, sheenEl);
+const liquid = useLiquidShape({ root: svgEl, paths: [fillEl, clipEl, rimEl, edgeEl], lights: lightsEl, sheen: sheenEl });
 const shown = liquid.shown;
+/** Size of the glass's highlights, which ride on its head. */
+const glass = ref({ width: 200, height: 42 });
 
 function setLink(index: number, el: Element | ComponentPublicInstance | null): void {
   links[index] = el && "$el" in el ? (el.$el as HTMLElement) : (el as HTMLElement | null);
@@ -39,7 +45,8 @@ const finePointer = typeof window !== "undefined" ? window.matchMedia("(hover: h
 
 function place(index: number, animate: boolean): void {
   const link = index < 0 ? null : links[index];
-  liquid.place(link ? { start: link.offsetTop, size: link.offsetHeight } : null, animate);
+  if (link) glass.value = { width: link.offsetWidth, height: link.offsetHeight };
+  liquid.place(link ? { top: link.offsetTop, height: link.offsetHeight, width: link.offsetWidth, cx: link.offsetLeft + link.offsetWidth / 2 } : null, animate);
 }
 
 function onEnter(event: PointerEvent, index: number): void {
@@ -88,8 +95,48 @@ onBeforeUnmount(() => observer?.disconnect());
     </div>
 
     <nav id="sidebar-nav" ref="navEl" class="links" :aria-label="m.nav.menu" @pointerleave="hot = null" @focusout="onFocusOut">
-      <span ref="neckEl" class="glass neck" aria-hidden="true" />
-      <span ref="blobEl" class="glass blob" :class="{ hidden: !shown }" aria-hidden="true"><span ref="sheenEl" class="sheen" /></span>
+      <svg ref="svgEl" class="glass" :class="{ hidden: !shown }" aria-hidden="true">
+        <defs>
+          <linearGradient id="zl-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.26" />
+            <stop offset="0.38" stop-color="#78beff" stop-opacity="0.13" />
+            <stop offset="0.72" stop-color="#087bff" stop-opacity="0.2" />
+            <stop offset="1" stop-color="#24d5f5" stop-opacity="0.3" />
+          </linearGradient>
+          <linearGradient id="zl-edge" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.8" />
+            <stop offset="0.45" stop-color="#96dcff" stop-opacity="0.32" />
+            <stop offset="0.8" stop-color="#24d5f5" stop-opacity="0.6" />
+            <stop offset="1" stop-color="#ffb45a" stop-opacity="0.6" />
+          </linearGradient>
+          <radialGradient id="zl-spec">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.5" />
+            <stop offset="1" stop-color="#fff" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="zl-warm">
+            <stop offset="0" stop-color="#ffd45a" stop-opacity="0.45" />
+            <stop offset="1" stop-color="#ff9a23" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="zl-sheen" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#fff" stop-opacity="0" />
+            <stop offset="0.45" stop-color="#fff" stop-opacity="0.4" />
+            <stop offset="0.6" stop-color="#ffd45a" stop-opacity="0.22" />
+            <stop offset="1" stop-color="#fff" stop-opacity="0" />
+          </linearGradient>
+          <clipPath id="zl-clip"><path ref="clipEl" /></clipPath>
+        </defs>
+        <path ref="fillEl" fill="url(#zl-fill)" />
+        <g clip-path="url(#zl-clip)">
+          <!-- A wide soft stroke clipped to the inside: the glass's thickness at its rim. -->
+          <path ref="rimEl" fill="none" stroke="#bfe9ff" stroke-opacity="0.16" stroke-width="7" />
+          <g ref="lightsEl">
+            <ellipse :cx="glass.width * 0.42" :cy="glass.height * 0.2" :rx="glass.width * 0.42" :ry="glass.height * 0.32" fill="url(#zl-spec)" />
+            <ellipse :cx="glass.width * 0.86" :cy="glass.height * 0.8" :rx="glass.width * 0.16" :ry="glass.height * 0.26" fill="url(#zl-warm)" />
+            <rect ref="sheenEl" class="sheen" x="0" y="-4" :width="glass.width * 0.45" :height="glass.height + 8" fill="url(#zl-sheen)" />
+          </g>
+        </g>
+        <path ref="edgeEl" fill="none" stroke="url(#zl-edge)" stroke-width="1.2" />
+      </svg>
       <RouterLink v-for="(item, i) in items" :key="item.to" :ref="(el) => setLink(i, el)" :to="item.to" class="side-link"
         :class="{ hot: targetIndex === i, current: activeIndex === i }" :title="collapsed ? item.text : undefined"
         @pointerenter="onEnter($event, i)" @focus="onFocus($event, i)">
@@ -166,41 +213,24 @@ onBeforeUnmount(() => observer?.disconnect());
   gap: 2px;
 }
 
-/* The glass: a translucent fill with an inner highlight and a 1px light edge. The blur stays on
-   this one small element. */
+/* The glass (ui/nav/liquidShape.ts): an SVG outline with a gradient body, an inner rim, a
+   reflective edge and highlights. Its glow is a filter on this one small layer. No backdrop blur:
+   the ambient light moving behind would make the browser recompute it on every frame. */
 .glass {
   position: absolute;
-  inset: 0 0 auto 0;
-  border-radius: var(--radius);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   pointer-events: none;
-  will-change: transform;
-}
-.blob {
-  overflow: hidden;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 13%), rgb(255 255 255 / 3%)),
-    rgb(8 123 255 / 22%);
-  border: 1px solid rgb(150 210 255 / 28%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 22%),
-    inset 0 -1px 0 rgb(36 213 245 / 14%),
-    0 6px 18px rgb(3 9 22 / 35%);
-  backdrop-filter: blur(6px) saturate(140%);
+  filter: drop-shadow(0 0 10px rgb(36 213 245 / 30%)) drop-shadow(0 6px 16px rgb(2 8 20 / 45%));
   transition: opacity var(--dur-2) var(--ease);
 }
-.blob.hidden {
+.glass.hidden {
   opacity: 0;
-}
-.neck {
-  opacity: 0;
-  background: rgb(8 123 255 / 18%);
-  border: 1px solid rgb(150 210 255 / 18%);
 }
 .sheen {
-  position: absolute;
-  inset: 0;
-  transform: translateX(-110%);
-  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 20%) 45%, rgb(255 212 90 / 14%) 56%, transparent 80%);
+  transform: translateX(-200%);
 }
 
 .side-link {

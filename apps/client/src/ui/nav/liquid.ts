@@ -1,8 +1,8 @@
-// The Liquid Glass indicator shared by the desktop sidebar (vertical) and the phone bottom bar
-// (horizontal): a spring moves the glass, speed stretches it along the move, a short "neck" stays
-// at the old place and fades, and a sheen crosses it once per move. Only transform and opacity
-// change, and the frame loop runs only while something moves. Under reduced motion it jumps
-// with a short fade.
+// The lightweight Liquid Glass indicator of the phone's bottom bar (the desktop sidebar draws a
+// morphing SVG shape instead: liquidShape.ts): a spring moves the glass, speed stretches it along
+// the move, a short "neck" stays at the old place and fades, and a sheen crosses it once per move.
+// Only transform and opacity change, so it stays cheap on mid-range phones, and the frame loop
+// runs only while something moves. Under reduced motion it jumps with a short fade.
 import { onBeforeUnmount, ref, type Ref } from "vue";
 import { reducedMotion } from "../motion";
 import { isSettled, neck, stepSpring, stretch, type SpringState } from "./spring";
