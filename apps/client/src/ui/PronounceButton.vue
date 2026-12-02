@@ -17,7 +17,8 @@ import { audioUrl, loadManifest, lookup, type Lookup } from "../pronunciation/so
 import { useSettings } from "../stores/settings";
 import { useVoicePack } from "../stores/voicePack";
 
-const props = defineProps<{ lemma: string }>();
+/** `compact`: the icon only (the button keeps its spoken label), for lists. */
+const props = defineProps<{ lemma: string; compact?: boolean }>();
 const m = useI18n();
 const settings = useSettings();
 const voice = useVoicePack();
@@ -110,15 +111,15 @@ async function listen(): Promise<void> {
 </script>
 
 <template>
-  <div v-if="visible" class="pronounce">
+  <div v-if="visible" class="pronounce" :class="{ compact }">
     <button type="button" class="btn listen" :disabled="busy" :aria-label="format(m.pronounce.listenTo, { word: lemma })"
-      @click="listen">
+      :title="compact ? m.pronounce.listen : undefined" @click="listen">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"
         stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
         <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
       </svg>
-      <span>{{ busy ? m.pronounce.loading : m.pronounce.listen }}</span>
+      <span :class="{ 'visually-hidden': compact }">{{ busy ? m.pronounce.loading : m.pronounce.listen }}</span>
     </button>
     <p v-if="notice" class="small notice" role="status">{{ notice }}</p>
   </div>
@@ -141,6 +142,19 @@ async function listen(): Promise<void> {
 .listen svg {
   width: 1.1rem;
   height: 1.1rem;
+}
+.compact {
+  margin: 0;
+}
+.compact .listen {
+  width: var(--target);
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent);
+}
+.compact .listen:hover {
+  background: var(--accent-soft);
 }
 .notice {
   flex-basis: 100%;

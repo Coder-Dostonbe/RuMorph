@@ -29,6 +29,25 @@ export function format(template: string, values: Record<string, string | number>
 
 export type { Messages };
 
+// Dates are written from the catalogs' own month and weekday names: the WebView's ICU data has no
+// Uzbek, so toLocaleDateString("uz-Latn-UZ") gives "2026 M12".
+const dayOf = (date: Date | string): Date => (typeof date === "string" ? new Date(`${date.slice(0, 10)}T12:00:00`) : date);
+const fields = (date: Date | string, short: boolean) => {
+  const d = dayOf(date);
+  const names = messages.value.dates;
+  return { day: d.getDate(), month: (short ? names.monthsShort : names.months)[d.getMonth()]!, weekday: names.weekdays[(d.getDay() + 6) % 7]! };
+};
+
+/** "2-dekabr, chorshanba". A string is read as a local calendar day (YYYY-MM-DD…). */
+export function longDate(date: Date | string): string {
+  return format(messages.value.dates.long, fields(date, false));
+}
+
+/** "2-dek". */
+export function shortDate(date: Date | string): string {
+  return format(messages.value.dates.short, fields(date, true));
+}
+
 /** BCP 47 tag for dates and numbers in the interface language. */
 export function dateLocale(): string {
   return { uz: "uz-Latn-UZ", ru: "ru-RU", en: "en-GB" }[locale.value];

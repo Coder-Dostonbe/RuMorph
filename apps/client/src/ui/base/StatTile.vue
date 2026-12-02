@@ -1,20 +1,27 @@
 <script setup lang="ts">
 // One number with its label. A tile with `to` is a link; a missing value shows a dash, never 0.
+// Numbers count up the first time they appear; `suffix` follows the number (e.g. "%").
 import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import type { IconName } from "../../app/nav";
 import { dateLocale } from "../../i18n";
 import AppIcon from "../AppIcon.vue";
+import { useCountUp } from "../countUp";
 import { toneColor, type Tone } from "./tone";
 
 const props = withDefaults(
-  defineProps<{ value: number | string | null; label: string; detail?: string; icon?: IconName; to?: RouteLocationRaw; tone?: Tone }>(),
-  { tone: "accent" },
+  defineProps<{
+    value: number | string | null; label: string; detail?: string; suffix?: string; icon?: IconName; to?: RouteLocationRaw; tone?: Tone;
+  }>(),
+  { tone: "accent", suffix: "" },
 );
 
-const shown = computed(() =>
-  props.value === null ? "—" : typeof props.value === "number" ? new Intl.NumberFormat(dateLocale()).format(props.value) : props.value,
-);
+const counted = useCountUp(() => (typeof props.value === "number" ? props.value : null));
+const shown = computed(() => {
+  if (props.value === null) return "—";
+  if (typeof props.value === "string") return props.value;
+  return new Intl.NumberFormat(dateLocale()).format(counted.value ?? props.value) + props.suffix;
+});
 </script>
 
 <template>

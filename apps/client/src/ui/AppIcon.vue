@@ -18,6 +18,13 @@ defineProps<{ name: IconName }>();
       <path d="M9 4.5v15" />
       <path :d="name === 'collapse' ? 'm15.5 9.5-2.5 2.5 2.5 2.5' : 'm13 9.5 2.5 2.5-2.5 2.5'" />
     </template>
+    <template v-else-if="name === 'flame'">
+      <path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.3 2.4-5.3 3.6-7.6.4 1.6 1.3 2.7 2.4 3.2-.2-2.8.8-5.6 3-7.4.2 3 1.6 4.6 2.9 6.4 1 1.4 1.6 2.9 1.6 4.8 0 3.9-2.9 6.8-7 6.8z" />
+      <path d="M12 21c-1.6 0-2.8-1.1-2.8-2.7 0-1.5 1.1-2.4 1.8-3.4.9 1.2 2.2 1.6 2.9 2.9.3.5.4.9.4 1.4 0 1-1 1.8-2.3 1.8z" />
+    </template>
+    <template v-else-if="name === 'check'">
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </template>
     <template v-else-if="name === 'close'">
       <path d="M6 6l12 12M18 6 6 18" />
     </template>

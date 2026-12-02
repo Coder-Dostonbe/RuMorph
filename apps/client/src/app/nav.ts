@@ -4,7 +4,7 @@ import type { Messages } from "../i18n";
 
 export type IconName =
   | "home" | "search" | "book" | "cards" | "grammar" | "tests" | "spell" | "reading" | "calendar" | "user" | "settings" | "info" | "more" | "shield" | "close"
-  | "collapse" | "expand";
+  | "collapse" | "expand" | "flame" | "check";
 
 export interface NavItem {
   to: string;
