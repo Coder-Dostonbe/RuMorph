@@ -119,8 +119,12 @@ onBeforeUnmount(() => observer?.disconnect());
   overflow-x: hidden;
   overflow-y: auto;
   color: var(--on-brand);
-  background: linear-gradient(180deg, var(--brand), color-mix(in srgb, var(--brand) 90%, #087bff));
-  border-right: 1px solid rgb(170 184 204 / 12%);
+  /* Slightly translucent, so the ambient light shows through and the sidebar reads as a layer. */
+  background:
+    linear-gradient(180deg, rgb(36 213 245 / 4%), transparent 30%, rgb(255 154 35 / 4%)),
+    linear-gradient(180deg, color-mix(in srgb, var(--brand) 92%, transparent), color-mix(in srgb, var(--brand) 84%, transparent));
+  border-right: 1px solid rgb(170 184 204 / 10%);
+  box-shadow: inset -1px 0 0 rgb(255 255 255 / 5%), 12px 0 36px rgb(2 8 20 / 22%);
 }
 .sidebar.collapsed {
   width: 76px;

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { compact, platform } from "./app/platform";
+import AmbientBackground from "./ui/AmbientBackground.vue";
 import BottomNav from "./ui/nav/BottomNav.vue";
 import SidebarNav from "./ui/nav/SidebarNav.vue";
 import UpdateBanner from "./ui/UpdateBanner.vue";
@@ -8,6 +9,7 @@ import UpdateBanner from "./ui/UpdateBanner.vue";
 <template>
   <!-- Android draws the app behind the status bar: this strip keeps the clock and icons readable. -->
   <div v-if="platform === 'android'" class="status-scrim" aria-hidden="true" />
+  <AmbientBackground />
   <div class="shell" :class="{ compact, android: platform === 'android' }">
     <SidebarNav v-if="!compact" />
 
@@ -26,6 +28,8 @@ import UpdateBanner from "./ui/UpdateBanner.vue";
 
 <style scoped>
 .shell {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   height: 100%;
