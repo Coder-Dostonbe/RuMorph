@@ -21,6 +21,7 @@ import LexemeDetail from "../ui/grammar/LexemeDetail.vue";
 import UncheckedMark from "../ui/UncheckedMark.vue";
 import WordDialog from "../ui/WordDialog.vue";
 import { callFailed, coreFailed } from "../ui/failure";
+import CoreLoading from "../ui/base/CoreLoading.vue";
 
 type Direction = "ru_uz" | "uz_ru";
 interface UzRow {
@@ -208,7 +209,7 @@ function slideEnd(): void {
     <h1>{{ m.dictionary.title }}</h1>
     <p class="muted intro">{{ m.dictionary.intro }}</p>
     <div v-if="core.status === 'failed'" class="alert err">{{ coreFailed(m, core.error) }}</div>
-    <div v-else-if="core.status !== 'ready'" class="alert warn">{{ m.analyze.coreLoading }}</div>
+    <CoreLoading v-else-if="core.status !== 'ready'" />
 
     <div class="card controls">
       <div class="segmented" role="tablist">

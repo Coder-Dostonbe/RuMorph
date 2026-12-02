@@ -11,6 +11,7 @@ import { useCore } from "../stores/core";
 import { useGrammar } from "../stores/grammar";
 import StatusBadge from "../ui/StatusBadge.vue";
 import { callFailed, coreFailed } from "../ui/failure";
+import CoreLoading from "../ui/base/CoreLoading.vue";
 
 const m = useI18n();
 const core = useCore();
@@ -100,7 +101,7 @@ const word = computed(() =>
     <p class="muted intro">{{ m.analyze.intro }}</p>
 
     <div v-if="core.status === 'failed'" class="alert err">{{ coreFailed(m, core.error) }}</div>
-    <div v-else-if="core.status !== 'ready'" class="alert warn">{{ m.analyze.coreLoading }}</div>
+    <CoreLoading v-else-if="core.status !== 'ready'" />
 
     <form class="card search" @submit.prevent="run()">
       <label for="word" class="visually-hidden">{{ m.analyze.label }}</label>

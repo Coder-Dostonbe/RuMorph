@@ -6,6 +6,7 @@ import { format, locale, useI18n } from "../i18n";
 import { useCore } from "../stores/core";
 import { useGrammar } from "../stores/grammar";
 import { callFailed, coreFailed } from "../ui/failure";
+import CoreLoading from "../ui/base/CoreLoading.vue";
 
 const MAX = 20000;
 const m = useI18n();
@@ -72,7 +73,7 @@ const hasUnknown = computed(() => result.value?.issues.some((i) => i.level === "
     <h1>{{ m.spell.title }}</h1>
     <p class="muted intro">{{ m.spell.intro }}</p>
     <div v-if="core.status === 'failed'" class="alert err">{{ coreFailed(m, core.error) }}</div>
-    <div v-else-if="core.status !== 'ready'" class="alert warn">{{ m.analyze.coreLoading }}</div>
+    <CoreLoading v-else-if="core.status !== 'ready'" />
 
     <div class="card">
       <textarea v-model="text" class="input area" lang="ru" rows="7" spellcheck="false" :maxlength="MAX"

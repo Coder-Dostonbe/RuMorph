@@ -13,6 +13,7 @@ import { useTranslations } from "../stores/translations";
 import { useVocabulary } from "../stores/vocabulary";
 import { formatDays, formatUntil } from "../ui/duration";
 import { callFailed, coreFailed } from "../ui/failure";
+import CoreLoading from "../ui/base/CoreLoading.vue";
 
 const m = useI18n();
 const core = useCore();
@@ -144,7 +145,7 @@ async function onNewPerDay(event: Event): Promise<void> {
     <h1>{{ m.cards.title }}</h1>
     <p class="muted intro">{{ m.cards.intro }}</p>
     <div v-if="core.status === 'failed'" class="alert err">{{ coreFailed(m, core.error) }}</div>
-    <div v-else-if="core.status !== 'ready'" class="alert warn">{{ m.analyze.coreLoading }}</div>
+    <CoreLoading v-else-if="core.status !== 'ready'" />
     <div v-if="failure" class="alert err">{{ failure }}</div>
 
     <template v-if="!session">

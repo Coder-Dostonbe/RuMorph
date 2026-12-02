@@ -10,6 +10,7 @@ import { useCore } from "../stores/core";
 import { useGrammar } from "../stores/grammar";
 import FrequencyBadge from "../ui/grammar/FrequencyBadge.vue";
 import { callFailed, coreFailed } from "../ui/failure";
+import CoreLoading from "../ui/base/CoreLoading.vue";
 
 const m = useI18n();
 const core = useCore();
@@ -94,7 +95,7 @@ const kindLabel = (kind: string): string => (m.value.grammar.kinds as Record<str
     <h1>{{ m.grammar.title }}</h1>
     <p class="muted intro">{{ m.grammar.intro }}</p>
     <div v-if="core.status === 'failed'" class="alert err">{{ coreFailed(m, core.error) }}</div>
-    <div v-else-if="core.status !== 'ready'" class="alert warn">{{ m.analyze.coreLoading }}</div>
+    <CoreLoading v-else-if="core.status !== 'ready'" />
     <div v-if="failure" class="alert err">{{ failure }}</div>
 
     <div class="controls">

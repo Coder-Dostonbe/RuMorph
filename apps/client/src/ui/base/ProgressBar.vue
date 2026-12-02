@@ -29,5 +29,11 @@ const ratio = computed(() => (props.max > 0 ? Math.min(1, Math.max(0, props.valu
   border-radius: inherit;
   transform-origin: left center;
   transition: transform var(--dur-3) var(--ease-out);
+  animation: fill-in 600ms var(--ease-out) both;
+}
+@keyframes fill-in {
+  from {
+    transform: scaleX(0);
+  }
 }
 </style>

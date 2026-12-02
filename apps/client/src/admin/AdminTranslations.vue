@@ -9,6 +9,7 @@ import { dateLocale, format, locale, useI18n } from "../i18n";
 import { useCore } from "../stores/core";
 import { MAX_TRANSLATION, useTranslations } from "../stores/translations";
 import { callFailed, errorDetail } from "../ui/failure";
+import CoreLoading from "../ui/base/CoreLoading.vue";
 
 const PAGE = 60;
 const m = useI18n();
@@ -144,7 +145,7 @@ async function exportAll(): Promise<void> {
 
     <template v-if="tab === 'untranslated'">
       <p class="muted small">{{ m.admin.untranslatedHint }}</p>
-      <div v-if="core.status !== 'ready'" class="alert warn">{{ m.analyze.coreLoading }}</div>
+      <CoreLoading v-if="core.status !== 'ready'" />
       <ul class="rows">
         <li v-for="w in untranslated" :key="w.id">
           <div class="word">

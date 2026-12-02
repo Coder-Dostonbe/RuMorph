@@ -14,6 +14,7 @@ import VocabEditor from "../ui/VocabEditor.vue";
 import LexemeDetail from "../ui/grammar/LexemeDetail.vue";
 import type { LexemeInfo } from "../core/grammar";
 import { callFailed, coreFailed } from "../ui/failure";
+import CoreLoading from "../ui/base/CoreLoading.vue";
 
 const MAX = 50000;
 const m = useI18n();
@@ -154,7 +155,7 @@ async function finish(): Promise<void> {
   <section class="page">
     <h1>{{ m.reading.title }}</h1>
     <div v-if="core.status === 'failed'" class="alert err">{{ coreFailed(m, core.error) }}</div>
-    <div v-else-if="core.status !== 'ready'" class="alert warn">{{ m.analyze.coreLoading }}</div>
+    <CoreLoading v-else-if="core.status !== 'ready'" />
     <div v-if="failure" class="alert err">{{ failure }}</div>
 
     <template v-if="!current">

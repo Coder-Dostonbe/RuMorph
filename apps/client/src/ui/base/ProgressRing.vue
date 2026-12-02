@@ -19,7 +19,7 @@ const ratio = computed(() => (props.max > 0 ? Math.min(1, Math.max(0, props.valu
     <svg :viewBox="`0 0 ${size} ${size}`" aria-hidden="true">
       <circle class="track" :cx="size / 2" :cy="size / 2" :r="radius" :stroke-width="stroke" />
       <circle class="arc" :cx="size / 2" :cy="size / 2" :r="radius" :stroke-width="stroke" :stroke="toneColor[tone]"
-        :stroke-dasharray="length" :stroke-dashoffset="length * (1 - ratio)" />
+        :stroke-dasharray="length" :stroke-dashoffset="length * (1 - ratio)" :style="{ '--length': length }" />
     </svg>
     <div class="center"><slot /></div>
   </div>
@@ -41,9 +41,16 @@ circle {
 .track {
   stroke: var(--surface-2);
 }
+/* Fills from empty when first shown, then follows changes. */
 .arc {
   stroke-linecap: round;
   transition: stroke-dashoffset var(--dur-3) var(--ease-out);
+  animation: fill-in 700ms var(--ease-out) both;
+}
+@keyframes fill-in {
+  from {
+    stroke-dashoffset: var(--length);
+  }
 }
 .center {
   position: absolute;

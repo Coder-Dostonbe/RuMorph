@@ -67,13 +67,16 @@ import UpdateBanner from "./ui/UpdateBanner.vue";
   padding: 1rem 1rem 1.5rem;
 }
 
-.page-enter-active,
+/* Page change: the old page fades out quickly, the new one fades in rising 10px. */
+.page-enter-active {
+  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-3) var(--ease-out);
+}
 .page-leave-active {
-  transition: opacity 160ms var(--ease), transform 160ms var(--ease);
+  transition: opacity var(--dur-1) var(--ease);
 }
 .page-enter-from {
   opacity: 0;
-  transform: translateY(6px);
+  transform: translateY(10px);
 }
 .page-leave-to {
   opacity: 0;

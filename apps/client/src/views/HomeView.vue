@@ -11,6 +11,7 @@ import ActivityCard from "../ui/activity/ActivityCard.vue";
 import { useCards } from "../stores/cards";
 import { useCore } from "../stores/core";
 import { useSettings } from "../stores/settings";
+import CoreLoading from "../ui/base/CoreLoading.vue";
 import EmptyState from "../ui/base/EmptyState.vue";
 import SkeletonBlock from "../ui/base/SkeletonBlock.vue";
 import StatTile from "../ui/base/StatTile.vue";
@@ -70,6 +71,7 @@ const todaySummary = computed(() => {
 <template>
   <section class="page">
     <WelcomeHeader :summary="todaySummary" />
+    <CoreLoading v-if="core.status === 'idle' || core.status === 'loading'" />
     <div v-if="core.status === 'failed'" class="alert err">{{ coreFailed(m, core.error) }}</div>
     <div v-if="failure" class="alert err">{{ failure }}</div>
 
@@ -122,6 +124,9 @@ const todaySummary = computed(() => {
   display: grid;
   gap: var(--sp-4);
   align-content: start;
+}
+.page > .loading {
+  margin-bottom: 0;
 }
 .top {
   display: grid;

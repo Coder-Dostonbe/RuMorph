@@ -12,6 +12,7 @@ import { useTranslations, type TranslationEntry } from "../stores/translations";
 import { useVocabulary } from "../stores/vocabulary";
 import QuestionCard from "../ui/QuestionCard.vue";
 import { callFailed, coreFailed } from "../ui/failure";
+import CoreLoading from "../ui/base/CoreLoading.vue";
 
 const KINDS: ExerciseKind[] = ["case_form", "conjugation", "preposition", "gender", "aspect", "translation"];
 const LEVELS = ["500", "1000", "3000"] as const;
@@ -200,7 +201,7 @@ watch(() => core.status, () => (failure.value = ""));
   <section class="page">
     <h1>{{ m.tests.title }}</h1>
     <div v-if="core.status === 'failed'" class="alert err">{{ coreFailed(m, core.error) }}</div>
-    <div v-else-if="core.status !== 'ready'" class="alert warn">{{ m.analyze.coreLoading }}</div>
+    <CoreLoading v-else-if="core.status !== 'ready'" />
     <div v-if="failure" class="alert err">{{ failure }}</div>
 
     <template v-if="mode === 'setup'">

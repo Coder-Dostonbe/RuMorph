@@ -8,6 +8,7 @@ import { loadRecords, utcOffsetMinutes, type Records } from "../data/records";
 import { format, longDate, monthYear, useI18n } from "../i18n";
 import { useCore } from "../stores/core";
 import { callFailed } from "../ui/failure";
+import CoreLoading from "../ui/base/CoreLoading.vue";
 
 const m = useI18n();
 const core = useCore();
@@ -53,7 +54,7 @@ const chosen = computed(() => days.value.find((d) => d.day === selected.value) ?
   <section class="page">
     <h1>{{ m.calendar.title }}</h1>
     <p class="muted intro">{{ m.calendar.intro }}</p>
-    <div v-if="core.status !== 'ready' && core.status !== 'failed'" class="alert warn">{{ m.analyze.coreLoading }}</div>
+    <CoreLoading v-if="core.status !== 'ready' && core.status !== 'failed'" />
     <div v-if="failure" class="alert err">{{ failure }}</div>
 
     <div class="card">
