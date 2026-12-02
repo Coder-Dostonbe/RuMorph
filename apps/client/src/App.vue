@@ -1,22 +1,8 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { useRoute } from "vue-router";
-import { visibleNav } from "./app/nav";
 import { compact, platform } from "./app/platform";
-import { useI18n } from "./i18n";
-import { useAdmin } from "./stores/admin";
-import AppIcon from "./ui/AppIcon.vue";
+import BottomNav from "./ui/nav/BottomNav.vue";
 import SidebarNav from "./ui/nav/SidebarNav.vue";
 import UpdateBanner from "./ui/UpdateBanner.vue";
-
-const m = useI18n();
-const route = useRoute();
-const admin = useAdmin();
-
-const nav = computed(() => visibleNav(admin.unlocked).map((item) => ({ ...item, text: item.label(m.value) })));
-const primary = computed(() => nav.value.filter((item) => item.primary));
-// "More" is the active tab whenever the current page is not one of the primary ones.
-const onSecondary = computed(() => !primary.value.some((item) => item.to === route.path));
 </script>
 
 <template>
@@ -34,16 +20,7 @@ const onSecondary = computed(() => !primary.value.some((item) => item.to === rou
       </RouterView>
     </main>
 
-    <nav v-if="compact" class="bottom-nav" :aria-label="m.nav.menu">
-      <RouterLink v-for="item in primary" :key="item.to" :to="item.to" class="bottom-link">
-        <AppIcon :name="item.icon" />
-        <span>{{ item.text }}</span>
-      </RouterLink>
-      <RouterLink to="/more" class="bottom-link" :class="{ 'router-link-exact-active': onSecondary }">
-        <AppIcon name="more" />
-        <span>{{ m.nav.more }}</span>
-      </RouterLink>
-    </nav>
+    <BottomNav v-if="compact" />
   </div>
 </template>
 
@@ -60,10 +37,8 @@ const onSecondary = computed(() => !primary.value.some((item) => item.to === rou
   grid-template-rows: minmax(0, 1fr) auto;
 }
 
-/* Height of the Android status bar. env() gives the exact value on WebViews that report it;
-   28px covers those that report 0 while still drawing edge to edge. */
+/* Below the Android status bar (--status-h is set for :root.android in style.css). */
 .shell.android {
-  --status-h: max(env(safe-area-inset-top, 0px), 28px);
   padding-top: var(--status-h);
 }
 .status-scrim {
@@ -90,30 +65,6 @@ const onSecondary = computed(() => !primary.value.some((item) => item.to === rou
 }
 .compact .content {
   padding: 1rem 1rem 1.5rem;
-}
-
-.bottom-nav {
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-.bottom-link {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-  min-height: 3.6rem;
-  justify-content: center;
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-.bottom-link.router-link-exact-active {
-  color: var(--accent);
 }
 
 .page-enter-active,
