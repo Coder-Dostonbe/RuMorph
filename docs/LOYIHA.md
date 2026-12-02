@@ -169,7 +169,7 @@ RuMorph/
 │  │  │  ├─ views/          har bir bo'lim sahifasi
 │  │  │  ├─ ui/             umumiy komponentlar (AppIcon, WordDialog, grammar/…), motion.ts, countUp.ts
 │  │  │  │  ├─ base/        StatTile, ProgressRing/Bar, EmptyState, SkeletonBlock, BottomSheet, CoreLoading
-│  │  │  │  ├─ nav/         SidebarNav, BottomNav, liquid.ts + spring.ts (Liquid Glass)
+│  │  │  │  ├─ nav/         SidebarNav, BottomNav; liquidShape.ts (sidebar), liquid.ts (telefon), spring.ts, magnify.ts
 │  │  │  │  ├─ home/        Bosh sahifa bo'limlari
 │  │  │  │  └─ activity/    haftalik grafik, 12 oylik heatmap
 │  │  │  ├─ stores/         Pinia store'lar
@@ -304,7 +304,12 @@ Navigatsiya:
   - O'z tabi bo'lmagan sahifa (`tabIndex()`) "Bo'limlar"ga tegishli.
   - Menyu `--nav-inset` ustida turadi. Telefonda matn maydoni fokuslanganda yashirinadi.
   - "Barcha bo'limlar" `SECTION_GROUPS` bo'yicha guruhlangan. Har bir bo'lim faqat bitta guruhda bo'ladi; buni test tekshiradi.
-- **Liquid Glass harakati:** ikkala menyu uchun bitta, `ui/nav/liquid.ts` (prujina `spring.ts` da). Tafsiloti: [`REDESIGN-REPORT.md`](REDESIGN-REPORT.md), 4-bo'lim.
+- **Liquid Glass:**
+  - **Sidebar** (`ui/nav/liquidShape.ts`) — SVG shakl. Ikki kapsula bor: bosh qattiq prujina bilan nishonga yuguradi, dum yumshoqroq prujina bilan ergashadi. Ularning orasidagi yonlar botiq "bel" hosil qiladi va dum yetib kelgach shakl yana birlashadi. Shisha qatlamlari: gradient, ichki halqa, porloq chet, yaltiroq nuqta, iliq aks, nur.
+  - **Telefon menyusi** (`liquid.ts`) — yengil variant, faqat `transform` bilan ishlaydi.
+  - **Dock kabi kattalashish** (`magnify.ts`) — kursor ostidagi ikonka va nom kattalashadi, qo'shnilar biroz javob beradi.
+  - Tafsilot: [`REDESIGN-REPORT.md`](REDESIGN-REPORT.md), 4-bo'lim.
+- **Fon** (`ui/AmbientBackground.vue`) — ambient aurora: ko'k, cyan, amber, coral va lavender yumshoq nurlari. Ikkitasi juda sekin suzadi; Androidda va reduced motion'da bu harakat o'chadi.
 
 ### Muhim komponentlar (`src/ui/`)
 

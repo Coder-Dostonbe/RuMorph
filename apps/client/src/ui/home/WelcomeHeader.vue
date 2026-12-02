@@ -44,12 +44,15 @@ const motivation = computed(() => m.value.home.motivation[dayNumber % m.value.ho
   justify-content: space-between;
   gap: var(--sp-5);
   padding: var(--sp-5) var(--sp-5);
-  border: 1px solid var(--border);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-lg);
+  /* Cool light from the top right, a warm glow from the bottom left: the welcome is the warmest card. */
   background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%),
-    var(--surface);
-  box-shadow: var(--shadow);
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 60%),
+    radial-gradient(90% 120% at 0% 100%, color-mix(in srgb, var(--amber) 13%, transparent), transparent 62%),
+    radial-gradient(50% 80% at 38% 120%, color-mix(in srgb, var(--coral) 9%, transparent), transparent 70%),
+    var(--card-bg);
+  box-shadow: var(--card-shadow);
 }
 .text {
   min-width: 0;

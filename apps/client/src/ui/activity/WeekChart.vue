@@ -38,7 +38,7 @@ const empty = computed(() => bars.value.every((b) => b.value === 0));
     <p class="hint small">{{ metric === "actions" ? m.activity.actionsHint : m.activity.readingHint }}</p>
 
     <p v-if="empty" class="empty small">{{ metric === "actions" ? m.activity.weekEmpty : m.activity.weekNoReading }}</p>
-    <div v-else :key="metric" class="chart" aria-hidden="true">
+    <div v-else :key="metric" class="chart" :class="metric" aria-hidden="true">
       <div v-for="(b, i) in bars" :key="b.day" class="col" :class="{ today: i === bars.length - 1 }" :title="b.label">
         <span class="value">{{ b.value || "" }}</span>
         <span class="track"><span class="bar" :style="{ transform: `scaleY(${b.ratio})`, transitionDelay: `${i * 40}ms` }" /></span>
@@ -117,6 +117,10 @@ const empty = computed(() => bars.value.every((b) => b.value === 0));
   transform-origin: bottom;
   transition: transform var(--dur-3) var(--ease-out);
   animation: grow var(--dur-3) var(--ease-out) both;
+}
+/* Reading minutes are a second series: lavender, so the two views do not read as the same data. */
+.reading .bar {
+  background: linear-gradient(180deg, var(--lavender), color-mix(in srgb, var(--lavender) 45%, var(--accent)));
 }
 @keyframes grow {
   from {
