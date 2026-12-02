@@ -1,6 +1,6 @@
 # Zabon (RuMorph) — loyiha haqida to'liq ma'lumot
 
-*Holat: 2026-12-01, ilova versiyasi 0.1.56, commit `f92956c`.*
+*Holat: 2026-12-02, Windows + Android dizayni qayta qurilgandan keyin.*
 
 Bu hujjat loyihaga yangi kelgan har qanday ishlab chiquvchi yoki AI agent uchun yozilgan. Unda loyiha nima ekani, qanday tuzilgani, nima tayyor, nima qolgani va qanday qoidalar bilan ishlanishi yozilgan. Ishni boshlashdan oldin to'liq o'qing.
 
@@ -14,7 +14,8 @@ Boshqa hujjatlar bilan bog'liqligi:
 | [`docs/01-ARABMORPH-TAHLIL-VA-ARXITEKTURA.md`](01-ARABMORPH-TAHLIL-VA-ARXITEKTURA.md) | Dastlabki arxitektura, roadmap, xavflar. |
 | [`docs/SETUP.md`](SETUP.md) | O'rnatish: Neon, Cloudflare, Windows va Android build, kalitlar. |
 | [`docs/PHASE-1.md`](PHASE-1.md) | 1-bosqich hisoboti va o'lchovlar. |
-| [`docs/REDESIGN-PROMPT.md`](REDESIGN-PROMPT.md) | Navbatdagi katta vazifa: Windows + Android dizaynini qayta qurish. |
+| [`docs/REDESIGN-PROMPT.md`](REDESIGN-PROMPT.md) | Windows + Android dizaynini qayta qurish topshirig'i (bajarildi). |
+| [`docs/REDESIGN-REPORT.md`](REDESIGN-REPORT.md) | Dizayn qayta qurilishi yakuniy hisoboti: nima qilindi, Liquid Glass, ko'rsatkichlar manbasi, cheklovlar. |
 
 ---
 
@@ -162,11 +163,15 @@ RuMorph/
 ├─ apps/
 │  ├─ client/               Vue ilova + Tauri
 │  │  ├─ src/
-│  │  │  ├─ App.vue         shell: sidebar (desktop) / bottom nav (compact)
-│  │  │  ├─ main.ts, style.css
-│  │  │  ├─ app/            nav.ts (menyu), router.ts, platform.ts, device.ts
+│  │  │  ├─ App.vue         shell: SidebarNav (desktop) / BottomNav (compact)
+│  │  │  ├─ main.ts, style.css (dizayn tokenlari)
+│  │  │  ├─ app/            nav.ts (menyu, mobil tablar, bo'lim guruhlari), router.ts, platform.ts, device.ts
 │  │  │  ├─ views/          har bir bo'lim sahifasi
-│  │  │  ├─ ui/             umumiy komponentlar (AppIcon, WordDialog, grammar/…)
+│  │  │  ├─ ui/             umumiy komponentlar (AppIcon, WordDialog, grammar/…), motion.ts, countUp.ts
+│  │  │  │  ├─ base/        StatTile, ProgressRing/Bar, EmptyState, SkeletonBlock, BottomSheet, CoreLoading
+│  │  │  │  ├─ nav/         SidebarNav, BottomNav, liquid.ts + spring.ts (Liquid Glass)
+│  │  │  │  ├─ home/        Bosh sahifa bo'limlari
+│  │  │  │  └─ activity/    haftalik grafik, 12 oylik heatmap
 │  │  │  ├─ stores/         Pinia store'lar
 │  │  │  ├─ core/           Pyodide runtime, worker, protocol, grammar.ts (tiplar)
 │  │  │  ├─ data/           SQLite (db.ts), records, secrets, translations.json, …
@@ -273,7 +278,7 @@ Menyu `src/app/nav.ts` da, yo'nalishlar `src/app/router.ts` da (hash history). F
 
 | Yo'nalish | Nomi (uz) | Fayl | Nima qiladi |
 | --------- | --------- | ---- | ----------- |
-| `/` | Bosh sahifa | `HomeView.vue` | Dashboard: so'zlar, kartochkalar, bugungi va haftalik faollik, 14 kunlik grafik |
+| `/` | Bosh sahifa | `HomeView.vue` | Salomlashish, kunlik maqsad va tezkor amallar, ketma-ket kunlar, natijalar, haftalik grafik va 12 oylik heatmap, oxirgi so'zlar |
 | `/dictionary` | Lug'at | `DictionaryView.vue` | Ikki yo'nalish (rus → o'zbek, o'zbek → rus), alifbo tartibi, harf ustuni, so'z oynasi (`WordDialog.vue`) |
 | `/cards` | Kartochkalar | `FlashcardsView.vue` | SM-2 takrorlash (4 tugma: qaytadan, qiyin, yaxshi, oson) |
 | `/reading` | O'qish | `ReadingView.vue` | Foydalanuvchi qo'shgan matnlar, so'zlarni tahlil qilish, o'qish vaqti |
@@ -282,19 +287,34 @@ Menyu `src/app/nav.ts` da, yo'nalishlar `src/app/router.ts` da (hash history). F
 | `/spell` | Imlo | `SpellView.vue` | Imlo tekshiruvi. Lug'atda yo'q so'zni xato demaydi |
 | `/calendar` | Taqvim | `CalendarView.vue` | Oylik taqvim: har kuni nima qilingani va qancha kartochka kutayotgani |
 | `/analyze` | Tahlil | `AnalyzeView.vue` | So'z yoki matnning morfologik tahlili (statistika emas) |
-| `/more` | Yana | `MoreView.vue` | Telefonda barcha bo'limlar ro'yxati |
+| `/more` | Barcha bo'limlar | `MoreView.vue` | Telefonda barcha bo'limlar, 5 guruhda, tavsifi bilan |
 | `/account` | Hisob | `AccountView.vue` | Ro'yxatdan o'tish, kirish, sinxronlash, qurilmalar |
-| `/settings` | Sozlamalar | `SettingsView.vue` | Til, mavzu, ovoz paketi va boshqalar |
+| `/settings` | Sozlamalar | `SettingsView.vue` | Til, mavzu, kunlik maqsad, ovoz paketi |
 | `/about` | Ilova haqida | `AboutView.vue` | Versiya, manbalar va litsenziyalar, talaffuz mualliflari |
 | `/admin` | Admin | `AdminView.vue` | Vaqtinchalik, yashirin (7-bo'limga qarang) |
 
 Navigatsiya:
 
-- **Desktop:** chap sidebar.
-- **Compact rejim** (Android yoki tor oyna): pastki menyu (`primary` bo'limlar: Bosh sahifa, Lug'at, Kartochkalar, Tahlil) va "Yana".
+- **Desktop:** chap sidebar (`ui/nav/SidebarNav.vue`), `NAV` tartibida.
+  - Liquid Glass ko'rsatkich: hover (sichqoncha yoki pero) va klaviatura fokusi uni suradi, faqat bosish sahifani almashtiradi. Kursor yoki fokus menyudan chiqsa, joriy sahifaga qaytadi.
+  - Joriy sahifa cyan chiziq va qalin yozuv bilan belgilanadi.
+  - Sidebar'ni faqat ikonkalar holatiga yig'ish mumkin (`sidebar_collapsed` sozlamasi).
+- **Compact rejim** (Android yoki 760 px dan tor oyna): pastki menyu (`ui/nav/BottomNav.vue`, `MOBILE_TABS`).
+  - Tablar: Bosh sahifa, O'rganish (`/cards`), Mashqlar, Tahlil, Bo'limlar (`/more`).
+  - O'z tabi bo'lmagan sahifa (`tabIndex()`) "Bo'limlar"ga tegishli.
+  - Menyu `--nav-inset` ustida turadi. Telefonda matn maydoni fokuslanganda yashirinadi.
+  - "Barcha bo'limlar" `SECTION_GROUPS` bo'yicha guruhlangan. Har bir bo'lim faqat bitta guruhda bo'ladi; buni test tekshiradi.
+- **Liquid Glass harakati:** ikkala menyu uchun bitta, `ui/nav/liquid.ts` (prujina `spring.ts` da). Tafsiloti: [`REDESIGN-REPORT.md`](REDESIGN-REPORT.md), 4-bo'lim.
 
 ### Muhim komponentlar (`src/ui/`)
 
+- `base/`: dizayn tizimining umumiy qismlari:
+  - `StatTile` (noma'lum qiymat "—", raqam sanab chiqadi);
+  - `ProgressRing`, `ProgressBar`;
+  - `EmptyState`, `SkeletonBlock`;
+  - `BottomSheet` (telefonda pastdan, kompyuterda dialog);
+  - `CoreLoading` (Pyodide ishga tushayotganda).
+- `home/`, `activity/`: Bosh sahifa bo'limlari, haftalik grafik va heatmap (strelka tugmalari, tooltip, sheet).
 - `AppIcon.vue`: ilovaning ikonkalar to'plami.
 - `WordDialog.vue`: so'z oynasi. Unda tarjima, misollar, paradigma jadvali, talaffuz tugmasi, urg'u.
 - `grammar/ParadigmTable.vue`, `FormCell.vue`, `LexemeDetail.vue`: shakllar jadvali.
@@ -310,9 +330,13 @@ Navigatsiya:
 
 ### Mavzu va tillar
 
-- **Mavzu:** yorug', qorong'i yoki tizim bo'yicha (`stores/settings.ts`, `data-theme` atributi). Ranglar `style.css` dagi CSS o'zgaruvchilarida.
+- **Mavzu:** yorug', qorong'i yoki tizim bo'yicha (`stores/settings.ts`, `data-theme` atributi).
+  - Ranglar, tipografiya, oraliqlar, soyalar, animatsiya va heatmap tokenlari `style.css` da.
+  - Matn ranglari ikkala mavzuda WCAG AA bo'yicha tekshirilgan.
+- **Animatsiya:** CSS vaqtlari `--dur-*` va `--ease*` tokenlarida; prujina va `reducedMotion` `ui/motion.ts` da. Reduced motion'da tsikllar bir marta o'ynaydi, prujina va raqam sanash o'chadi.
 - **Shrift:** Noto Sans Variable.
 - **Tillar:** `src/i18n/uz.ts`, `ru.ts`, `en.ts`. Uchala tilning to'liqligini `vue-tsc` tekshiradi.
+- **Sanalar:** `longDate`, `shortDate`, `monthYear` (`i18n/index.ts`) oy va kun nomlarini katalogdan oladi. WebView'da o'zbekcha ICU ma'lumoti yo'q, shuning uchun `toLocaleDateString` ishlatilmaydi.
 
 ### Android xususiyatlari
 
@@ -354,16 +378,16 @@ Statistika faqat foydalanuvchining o'z yozuvlaridan hisoblanadi, hech narsa taxm
   - so'zlar: `total`, `known`, `learning`
   - kartochkalar: `total`, `new`, `learning`, `mature`, `due_now`
   - `today_done`
-  - `week`: takrorlashlar, aniqlik, test aniqligi, o'qish daqiqalari, faol kunlar
-  - `month_active_days`
+  - `week` (oxirgi 7 kun): takrorlashlar, aniqlik, test aniqligi va soni, o'qish daqiqalari, faol kunlar
+  - `month_active_days` (oxirgi 30 kun)
   - `last_14_days`
+  - `streak`: `current` (bugun bilan, bugun hali faol bo'lmasa kecha bilan tugaydigan), `longest`, `today_active`
+  - `last_7_days`: har kun `goal` (takrorlashlar hozirgi maqsadga yetgan), `active` yoki `empty`
+  - `goal` (`daily_goal` berilganda): `target`, `done` (bugungi takrorlashlar), `remaining`, `reached`. Maqsad 5–200, standart 20, `settings` jadvalida, har qurilmada alohida
+- **`activity()`** (`activity` op, 1–400 kun): oxirgi N kun, har birida `actions` (takrorlash + test javobi + o'qish + yangi so'z) va heatmap darajasi `level` (`HEAT_LEVELS`: 0; 1–9; 10–24; 25–49; 50+).
 - **`month()`:** bitta oy, Taqvim uchun.
 - **Faol kun:** takrorlash, o'qish, test yoki yangi so'z bo'lgan kun.
-- **Hozircha hisoblanmaydi:**
-  - streak (ketma-ket faol kunlar)
-  - kunlik maqsad
-  - yillik faollik
-  - umumiy o'qish vaqti (faqat o'qish daqiqalari bor)
+- **Hisoblanmaydi:** umumiy o'qish vaqti (faqat matn o'qish daqiqalari bor), maqsad tarixi.
 
 ### Server (PostgreSQL, Neon)
 
@@ -472,7 +496,10 @@ Sinov davri uchun. Keyinchalik Windows va Android'dan olib tashlanadi.
   - `brand/zabon-android.png`: fon butun kvadratni to'ldiradi, belgi markazning yarmida. Android adaptive icon uchun. CI Android ikonkalarini shundan qayta yaratadi.
 - **Logoni qayta chizish, rangini o'zgartirish yoki almashtirish mumkin emas.**
 - Logodagi inglizcha shior ilovaga qo'yilmaydi. Ilova shiori: "O'rgan. So'zla. Rivojlan."
-- **Hozirgi rang to'plami** `style.css` da. Yangi brend palitrasi (Deep Navy `#07142F`, Electric Blue `#087BFF`, Cyan `#24D5F5`, Amber `#FF9A23`, Gold `#FFD45A`) dizayn vazifasida joriy qilinadi (`docs/REDESIGN-PROMPT.md`).
+- **Rang to'plami** `style.css` da joriy qilingan: Deep Navy `#07142F`, Dark Navy `#0B1B38`, Elevated `#102544`, Electric Blue `#087BFF`, Cyan `#24D5F5`, Amber `#FF9A23`, Gold `#FFD45A`. Ochiq mavzu shu brendning o'z qadamlari bilan qurilgan. WCAG AA'dan o'tmagan ikki qiymat o'rniga shu rangning eng yaqin o'tadigan qadami olingan:
+  - kartochka ustidagi xira matn `#73839B` → `#8494AC`;
+  - oq matnli tugma foni `#087BFF` → `#0A6CE6`.
+- Ilova ikonkasi foni `#050C26` (Deep Navy'ga o'zgartirish Doston tasdig'ini kutadi).
 
 ---
 
@@ -488,17 +515,18 @@ Asl roadmap 9 bosqichdan iborat (`docs/01-…` 9-bo'lim).
 | 4 | Speech System | **Qisman.** Tayyor: TTS (paketlar, Commons, qurilma ovozi), sekin tinglash. Ovoz yozish olib tashlangan. STT va talaffuzni solishtirish yo'q |
 | 5 | AI Integration | **Boshlanmagan.** AI Gateway, tarjimalarni tekshirish, grammatika tushuntirish, Knowledge Base |
 | 6 | Offline System | **Qisman.** Ilova offline ishlaydi, sync tayyor. Kontent paketlari (manifest, delta, rollback) yo'q: kontent ilova build'i bilan keladi |
-| 7 | Gamification | **Boshlanmagan.** Streak, kunlik maqsad, yutuqlar, statistika. XP va daraja dizayn vazifasida taqiqlangan, bu Doston bilan hal qilinadi |
-| 8 | Windows & Android | **Asosan tayyor.** Ikonkalar, updater, o'rnatuvchilar. Dizayn qayta qurilishi kutilmoqda |
+| 7 | Gamification | **Qisman.** Tayyor: ketma-ket kunlar (joriy va eng uzun), kunlik maqsad, haftalik va 12 oylik faollik. Yutuqlar yo'q. XP va daraja dizayn vazifasida taqiqlangan |
+| 8 | Windows & Android | **Tayyor.** Ikonkalar, updater, o'rnatuvchilar; dizayn qayta qurildi ([`REDESIGN-REPORT.md`](REDESIGN-REPORT.md)). Haqiqiy qurilmalarda sinash qoldi |
 | 9 | Future | n8n agent, boshqa AI provayderlar, local AI, chuqur talaffuz tahlili |
 
 ### Navbatdagi ish
 
-**Windows + Android dizaynini qayta qurish:** [`docs/REDESIGN-PROMPT.md`](REDESIGN-PROMPT.md).
+Dizayn qayta qurilishi tugadi. Undan qolgan ishlar ([`REDESIGN-REPORT.md`](REDESIGN-REPORT.md), 8-bo'lim):
+- APK va Windows o'rnatuvchisini haqiqiy qurilmada sinash;
+- Android "orqaga" tugmasi ochiq oynani yopishi;
+- Liquid Glass'ni SVG morphing bilan yanada aniqroq qilish (ixtiyoriy).
 
-- Bu prompt to'liq topshiriq: Liquid Glass sidebar, Android pastki menyusi, yangi Bosh sahifa, yillik faollik heatmap'i, "Barcha bo'limlar".
-- Undagi 3-bosqich (streak, yillik faollik, kunlik maqsad) 7-bosqichning bir qismini qoplaydi.
-- Ish 1-bosqichdan (audit va hisobot) boshlanadi. Har bosqich oxirida Doston tasdig'i kerak.
+Keyingi katta bosqichni (masalan, 5 — AI Integration) Doston tanlaydi.
 
 ---
 
@@ -518,6 +546,8 @@ Asl roadmap 9 bosqichdan iborat (`docs/01-…` 9-bo'lim).
   - Worker: 10 ms CPU, kuniga 100 ming so'rov.
   - Neon: 1 GB.
 - **Windows o'rnatuvchisi imzolanmagan.** SmartScreen chiqsa: "More info", keyin "Run anyway".
+- **Android "orqaga":** Tauri'ning standart xatti-harakati — sahifalar tarixi bo'yicha orqaga, so'ng ilovadan chiqish. So'z oynasi yoki sheet ochiq bo'lsa, avval sahifa yopiladi.
+- **Kunlik maqsad** har qurilmada alohida (sozlamalar sinxronlanmaydi). Oxirgi 7 kundagi "maqsad bajarilgan" belgisi hozirgi maqsadni o'tgan kunlarga ham qo'llaydi.
 
 ---
 
@@ -564,9 +594,9 @@ cd apps\client\src-tauri; cargo test
 
 | To'plam | Soni |
 | ------- | ---- |
-| `core` pytest (parametrlangan) | 435 |
+| `core` pytest (parametrlangan) | 464 |
 | `apps/api` pytest | 86 funksiya |
-| `apps/client` vitest | 69 |
+| `apps/client` vitest | 103 |
 | `tools/stress`, `pronunciation`, `translations` | 10 + 12 + 10 |
 | `cargo test`, Workers smoke test, Windows va Android build | CI'da |
 
@@ -580,5 +610,13 @@ cd apps\client\src-tauri; cargo test
 - **Yangi UI matni:** `i18n/uz.ts`, `ru.ts`, `en.ts`, uchalasiga. Komponentda qattiq yozilgan matn bo'lmaydi.
 - **Yangi SQLite yoki PostgreSQL ustuni:** yangi migratsiya fayli bilan qo'shiladi. Eski migratsiyalar o'zgartirilmaydi, chunki `migrate.py` o'zgargan faylni rad etadi.
 - **Android:** yangi to'liq ekranli element `--status-h` va `--nav-inset` ni hisobga oladi.
-- **Animatsiya:** `prefers-reduced-motion` hurmat qilinadi.
+- **Dizayn:**
+  - Ranglar, oraliqlar va vaqtlar faqat `style.css` tokenlari orqali beriladi.
+  - Umumiy qismlar uchun `ui/base/` komponentlari ishlatiladi.
+  - Yangi sahifa 360dp telefonda, 130% tizim shriftida ham toshib chiqmasligi kerak.
+- **Animatsiya:**
+  - faqat `transform` va `opacity` animatsiya qilinadi;
+  - doimiy sikl bo'lmaydi;
+  - `prefers-reduced-motion` hurmat qilinadi (script'da `ui/motion.ts` dagi `reducedMotion`).
+- **Sanalar** `longDate` / `shortDate` / `monthYear` bilan yoziladi, `toLocaleDateString` bilan emas.
 - **Interfeysda AI haqida hech narsa yozilmaydi:** AI hali yo'q.

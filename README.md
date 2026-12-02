@@ -27,8 +27,9 @@ Android'da "noma'lum manbadan o'rnatish"ga ruxsat berish kerak.
 | 2 — Rus grammar engine | Tayyor |
 | 3 — O'quv modullari | Tayyor (hisob, sinxronlash, urg'u bilan) |
 | 4 — Nutq | Qisman: talaffuz va ovoz paketlari bor, STT yo'q |
-| 5–7 | Boshlanmagan (AI, kontent paketlari, gamifikatsiya) |
-| 8 — Windows & Android | Asosan tayyor; dizayn qayta qurilishi navbatda ([prompt](docs/REDESIGN-PROMPT.md)) |
+| 5–6 | Boshlanmagan (AI, kontent paketlari) |
+| 7 — Gamifikatsiya | Qisman: ketma-ket kunlar, kunlik maqsad, 12 oylik faollik; XP va daraja yo'q |
+| 8 — Windows & Android | Tayyor; dizayn qayta qurildi ([hisobot](docs/REDESIGN-REPORT.md)), haqiqiy qurilmada sinash qoldi |
 
 Batafsil holat: [`docs/LOYIHA.md`](docs/LOYIHA.md), 13-bo'lim.
 
@@ -51,7 +52,8 @@ O'rnatish va ishga tushirish: [`docs/SETUP.md`](docs/SETUP.md).
 | Fayl | Mazmuni |
 | ---- | ------- |
 | [`docs/LOYIHA.md`](docs/LOYIHA.md) | **Loyiha haqida to'liq ma'lumot**: arxitektura, bo'limlar, ma'lumotlar, holat, cheklovlar, testlar |
-| [`docs/REDESIGN-PROMPT.md`](docs/REDESIGN-PROMPT.md) | Navbatdagi vazifa: Windows + Android dizaynini qayta qurish |
+| [`docs/REDESIGN-PROMPT.md`](docs/REDESIGN-PROMPT.md) | Windows + Android dizaynini qayta qurish topshirig'i (bajarildi) |
+| [`docs/REDESIGN-REPORT.md`](docs/REDESIGN-REPORT.md) | Dizayn qayta qurilishi yakuniy hisoboti |
 | [`docs/REDESIGN-1-AUDIT.md`](docs/REDESIGN-1-AUDIT.md) | Dizayn qayta qurilishi, 1-bosqich: audit va hisobot |
 | [`docs/MASTER_PROMPT.md`](docs/MASTER_PROMPT.md) | Loyihaning asosiy texnik topshirig'i (o'zgartirilmagan asl matn) |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Qabul qilingan qarorlar jurnali (topshiriqqa qo'shimchalar) |
