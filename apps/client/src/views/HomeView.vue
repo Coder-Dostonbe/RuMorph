@@ -3,10 +3,11 @@
 // tilsim_core (stats.py). The state of the engine, the account and the server is in the admin panel.
 import { computed, onMounted, ref, watch } from "vue";
 import { useSync } from "../stores/sync";
-import { grammar, type Summary } from "../core/grammar";
+import { grammar, type ActivityDay, type Summary } from "../core/grammar";
 import { loadRecords, utcOffsetMinutes } from "../data/records";
 import { readings, readingTexts, type ReadingTextRow } from "../data/userData";
-import { format, shortDate, useI18n } from "../i18n";
+import { format, useI18n } from "../i18n";
+import ActivityCard from "../ui/activity/ActivityCard.vue";
 import { useCards } from "../stores/cards";
 import { useCore } from "../stores/core";
 import { useSettings } from "../stores/settings";
@@ -25,7 +26,13 @@ const cards = useCards();
 const settings = useSettings();
 
 const summary = ref<Summary | null>(null);
+const activity = ref<ActivityDay[]>([]);
 const dueNow = ref(0);
+
+/** 52 full weeks plus this week up to today, so the heatmap starts on a Monday. */
+function heatmapDays(today = new Date()): number {
+  return 52 * 7 + ((today.getDay() + 6) % 7) + 1;
+}
 const todayText = ref<ReadingTextRow | null>(null);
 const failure = ref("");
 
@@ -33,7 +40,9 @@ async function load(): Promise<void> {
   if (core.status !== "ready") return;
   try {
     const records = await loadRecords();
-    summary.value = await grammar.stats(records, new Date().toISOString(), utcOffsetMinutes(), settings.dailyGoal);
+    const now = new Date();
+    summary.value = await grammar.stats(records, now.toISOString(), utcOffsetMinutes(now), settings.dailyGoal);
+    activity.value = await grammar.activity(records, now.toISOString(), heatmapDays(now), utcOffsetMinutes(now));
     await cards.load();
     dueNow.value = (await cards.queue()).length;
     const [texts, history] = await Promise.all([readingTexts.list(), readings.list()]);
@@ -56,14 +65,6 @@ const todaySummary = computed(() => {
   const t = summary.value?.today_done;
   return t ? format(m.value.home.doneToday, { reviews: t.reviews, tests: t.tests, words: t.words_added }) : undefined;
 });
-
-const bars = computed(() => {
-  const days = summary.value?.last_14_days ?? [];
-  const values = days.map((d) => ({ day: d.day, n: d.reviews + d.test_answers }));
-  const max = Math.max(1, ...values.map((v) => v.n));
-  return values.map((v) => ({ ...v, height: (100 * v.n) / max, label: shortDate(v.day) }));
-});
-const anyActivity = computed(() => bars.value.some((b) => b.n > 0));
 </script>
 
 <template>
@@ -108,21 +109,9 @@ const anyActivity = computed(() => bars.value.some((b) => b.n > 0));
     </section>
 
     <div class="bottom">
+      <ActivityCard v-if="activity.length" :days="activity" />
+      <div v-else-if="loading" class="card"><SkeletonBlock :lines="6" /></div>
       <RecentWords />
-      <article v-if="summary && anyActivity" class="card">
-        <h2>{{ m.home.activity }}</h2>
-        <div class="chart" role="img" :aria-label="m.home.activity">
-          <div v-for="b in bars" :key="b.day" class="col" :title="format(m.home.activityBar, { day: b.label, n: b.n })">
-            <span class="value small">{{ b.n || "" }}</span>
-            <span class="bar" :style="{ height: `${Math.max(b.height, b.n ? 4 : 0)}%` }" />
-            <span class="day small">{{ b.label }}</span>
-          </div>
-        </div>
-        <table class="visually-hidden">
-          <caption>{{ m.home.activity }}</caption>
-          <tbody><tr v-for="b in bars" :key="b.day"><th scope="row">{{ b.label }}</th><td>{{ b.n }}</td></tr></tbody>
-        </table>
-      </article>
     </div>
   </section>
 </template>
@@ -161,9 +150,7 @@ const anyActivity = computed(() => bars.value.some((b) => b.n > 0));
 }
 .bottom {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
   gap: var(--sp-4);
-  align-items: start;
 }
 @media (max-width: 980px) {
   .top {
@@ -175,44 +162,5 @@ const anyActivity = computed(() => bars.value.some((b) => b.n > 0));
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--sp-2);
   }
-}
-
-.chart {
-  display: grid;
-  grid-template-columns: repeat(14, 1fr);
-  gap: 2px;
-  height: 160px;
-  align-items: end;
-  border-bottom: 1px solid var(--border);
-  padding-top: 1.2rem;
-  margin-bottom: 1.6rem;
-}
-.col {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  height: 100%;
-  align-items: end;
-  justify-items: center;
-  position: relative;
-}
-.bar {
-  width: min(70%, 28px);
-  background: linear-gradient(180deg, var(--cyan), var(--accent));
-  border-radius: 4px 4px 0 0;
-  align-self: end;
-}
-.value {
-  color: var(--muted);
-  align-self: end;
-}
-.day {
-  position: absolute;
-  bottom: -1.5rem;
-  color: var(--muted);
-  font-size: 0.7rem;
-  white-space: nowrap;
-}
-.col:nth-child(odd) .day {
-  visibility: hidden;
 }
 </style>

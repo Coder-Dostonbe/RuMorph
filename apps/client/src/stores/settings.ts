@@ -35,22 +35,26 @@ export const useSettings = defineStore("settings", () => {
   const dailyGoal = ref<number>(DAILY_GOAL.default);
   /** Desktop sidebar shows icons only. */
   const sidebarCollapsed = ref(false);
+  /** Home page shows the 12-month activity heatmap. */
+  const heatmapOpen = ref(false);
   const loaded = ref(false);
   const storageKind = keyValue.kind;
 
   async function load(): Promise<void> {
-    const [savedLocale, savedTheme, savedApi, savedDevice, savedGoal, savedCollapsed] = await Promise.all([
+    const [savedLocale, savedTheme, savedApi, savedDevice, savedGoal, savedCollapsed, savedHeatmap] = await Promise.all([
       keyValue.get("locale"),
       keyValue.get("theme"),
       keyValue.get("api_url"),
       keyValue.get("device_id"),
       keyValue.get("daily_goal"),
       keyValue.get("sidebar_collapsed"),
+      keyValue.get("heatmap_open"),
     ]);
     if (isLocale(savedLocale)) locale.value = savedLocale;
     if (isTheme(savedTheme)) theme.value = savedTheme;
     dailyGoal.value = parseDailyGoal(savedGoal) ?? DAILY_GOAL.default;
     sidebarCollapsed.value = savedCollapsed === "1";
+    heatmapOpen.value = savedHeatmap === "1";
     if (savedApi) apiUrl.value = savedApi;
     if (savedDevice) {
       deviceId.value = savedDevice;
@@ -86,6 +90,11 @@ export const useSettings = defineStore("settings", () => {
     await keyValue.set("sidebar_collapsed", value ? "1" : "0");
   }
 
+  async function setHeatmapOpen(value: boolean): Promise<void> {
+    heatmapOpen.value = value;
+    await keyValue.set("heatmap_open", value ? "1" : "0");
+  }
+
   async function setApiUrl(value: string): Promise<void> {
     apiUrl.value = normaliseBaseUrl(value);
     await keyValue.set("api_url", apiUrl.value);
@@ -95,7 +104,7 @@ export const useSettings = defineStore("settings", () => {
   watch(locale, (value) => (document.documentElement.lang = value), { immediate: true });
 
   return {
-    theme, apiUrl, deviceId, dailyGoal, sidebarCollapsed, loaded, storageKind,
-    load, setLocale, setTheme, setDailyGoal, setSidebarCollapsed, setApiUrl,
+    theme, apiUrl, deviceId, dailyGoal, sidebarCollapsed, heatmapOpen, loaded, storageKind,
+    load, setLocale, setTheme, setDailyGoal, setSidebarCollapsed, setHeatmapOpen, setApiUrl,
   };
 });

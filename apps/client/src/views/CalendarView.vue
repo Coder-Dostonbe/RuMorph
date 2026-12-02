@@ -5,7 +5,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useSync } from "../stores/sync";
 import { grammar, type DayActivity } from "../core/grammar";
 import { loadRecords, utcOffsetMinutes, type Records } from "../data/records";
-import { dateLocale, format, useI18n } from "../i18n";
+import { format, longDate, monthYear, useI18n } from "../i18n";
 import { useCore } from "../stores/core";
 import { callFailed } from "../ui/failure";
 
@@ -42,7 +42,7 @@ function shift(by: number): void {
   selected.value = null;
 }
 
-const title = computed(() => new Date(year.value, month.value - 1, 1).toLocaleDateString(dateLocale(), { month: "long", year: "numeric" }));
+const title = computed(() => monthYear(year.value, month.value - 1));
 /** Blank cells before the 1st so weeks start on Monday. */
 const lead = computed(() => (new Date(year.value, month.value - 1, 1).getDay() + 6) % 7);
 const active = (d: DayActivity): boolean => d.reviews + d.readings + d.tests + d.words_added > 0;
@@ -79,7 +79,7 @@ const chosen = computed(() => days.value.find((d) => d.day === selected.value) ?
     </div>
 
     <div v-if="chosen" class="card">
-      <h2>{{ new Date(`${chosen.day}T12:00:00`).toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long" }) }}</h2>
+      <h2>{{ longDate(chosen.day) }}</h2>
       <ul v-if="active(chosen) || chosen.due" class="details">
         <li v-if="chosen.reviews">{{ format(m.calendar.reviews, { n: chosen.reviews, right: chosen.reviews_right }) }}</li>
         <li v-if="chosen.readings">{{ format(m.calendar.readings, { n: chosen.readings, min: chosen.reading_minutes }) }}</li>

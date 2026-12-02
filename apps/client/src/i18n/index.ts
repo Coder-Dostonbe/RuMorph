@@ -48,6 +48,12 @@ export function shortDate(date: Date | string): string {
   return format(messages.value.dates.short, fields(date, true));
 }
 
+/** "Dekabr 2026" (`month` 0–11). */
+export function monthYear(year: number, month: number): string {
+  const names = messages.value.dates;
+  return format(names.monthYear, { month: names.monthsStandalone[month]!, year });
+}
+
 /** BCP 47 tag for dates and numbers in the interface language. */
 export function dateLocale(): string {
   return { uz: "uz-Latn-UZ", ru: "ru-RU", en: "en-GB" }[locale.value];
