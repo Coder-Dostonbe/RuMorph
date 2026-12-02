@@ -10,8 +10,7 @@ import { useI18n } from "../../i18n";
 import { useAdmin } from "../../stores/admin";
 import { useSettings } from "../../stores/settings";
 import AppIcon from "../AppIcon.vue";
-import { reducedMotion } from "../motion";
-import { isSettled, neck, stepSpring, stretch, type SpringState } from "./spring";
+import { useLiquidIndicator } from "./liquid";
 
 const m = useI18n();
 const route = useRoute();
@@ -28,8 +27,9 @@ const navEl = ref<HTMLElement | null>(null);
 const blobEl = ref<HTMLElement | null>(null);
 const neckEl = ref<HTMLElement | null>(null);
 const sheenEl = ref<HTMLElement | null>(null);
-const shown = ref(false);
 const links: (HTMLElement | null)[] = [];
+const liquid = useLiquidIndicator("y", blobEl, neckEl, sheenEl);
+const shown = liquid.shown;
 
 function setLink(index: number, el: Element | ComponentPublicInstance | null): void {
   links[index] = el && "$el" in el ? (el.$el as HTMLElement) : (el as HTMLElement | null);
@@ -37,81 +37,9 @@ function setLink(index: number, el: Element | ComponentPublicInstance | null): v
 
 const finePointer = typeof window !== "undefined" ? window.matchMedia("(hover: hover) and (pointer: fine)") : null;
 
-const NECK_MS = 260;
-let pos: SpringState = { x: 0, v: 0 };
-let target = 0;
-let trail: { y: number; start: number } | null = null;
-let frame = 0;
-let last = 0;
-let sweep: Animation | null = null;
-
-function render(now: number): void {
-  const blob = blobEl.value;
-  if (!blob) return;
-  const s = stretch(pos.v);
-  // The trailing edge lags behind: stretch from the leading side.
-  blob.style.transformOrigin = pos.v > 0 ? "50% 100%" : "50% 0%";
-  blob.style.transform = `translate3d(0, ${pos.x}px, 0) scale(${s.across}, ${s.along})`;
-  const n = neckEl.value;
-  if (!n) return;
-  const p = trail ? (now - trail.start) / NECK_MS : 1;
-  if (!trail || p >= 1) {
-    trail = null;
-    n.style.opacity = "0";
-    return;
-  }
-  const k = neck(p);
-  n.style.transform = `translate3d(0, ${trail.y + (pos.x - trail.y) * k.follow}px, 0) scale(${k.across}, ${k.along})`;
-  n.style.opacity = String(k.opacity);
-}
-
-function tick(now: number): void {
-  const dt = last ? (now - last) / 1000 : 1 / 60;
-  last = now;
-  pos = stepSpring(pos, target, dt);
-  const settled = isSettled(pos, target);
-  if (settled) pos = { x: target, v: 0 };
-  render(now);
-  if (settled && !trail) {
-    frame = 0;
-    last = 0;
-    return;
-  }
-  frame = requestAnimationFrame(tick);
-}
-
-function stop(): void {
-  if (frame) cancelAnimationFrame(frame);
-  frame = 0;
-  last = 0;
-  trail = null;
-}
-
 function place(index: number, animate: boolean): void {
-  const link = links[index];
-  if (index < 0 || !link) {
-    shown.value = false;
-    return;
-  }
-  const top = link.offsetTop;
-  for (const el of [blobEl.value, neckEl.value]) if (el) el.style.height = `${link.offsetHeight}px`;
-  const wasShown = shown.value;
-  shown.value = true;
-  target = top;
-  if (!animate || !wasShown || reducedMotion.value) {
-    stop();
-    pos = { x: top, v: 0 };
-    render(performance.now());
-    if (animate && wasShown) blobEl.value?.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 140, easing: "ease-out" });
-    return;
-  }
-  if (Math.abs(pos.x - top) > 4) {
-    trail = { y: pos.x, start: performance.now() };
-    sweep?.cancel();
-    sweep = sheenEl.value?.animate([{ transform: "translateX(-110%)" }, { transform: "translateX(110%)" }],
-      { duration: 650, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" }) ?? null;
-  }
-  if (!frame) frame = requestAnimationFrame(tick);
+  const link = index < 0 ? null : links[index];
+  liquid.place(link ? { start: link.offsetTop, size: link.offsetHeight } : null, animate);
 }
 
 function onEnter(event: PointerEvent, index: number): void {
@@ -139,11 +67,7 @@ onMounted(() => {
     observer.observe(navEl.value);
   }
 });
-onBeforeUnmount(() => {
-  stop();
-  sweep?.cancel();
-  observer?.disconnect();
-});
+onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <template>
