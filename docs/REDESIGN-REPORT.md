@@ -146,7 +146,7 @@ Yo'q. Hammasi oddiy CSS, SVG va Vue bilan qilingan. Testlarda Vue'ning o'zidagi 
 | `core` pytest | 464 o'tdi (oldin 435; streak, goal, activity, heat level, last_7_days, op tekshiruvlari) |
 | `apps/client` vitest | 103 o'tdi (oldin 69; komponentlar, sana, prujina, navigatsiya, heatmap, kunlik maqsad, Pyodide'da bir yillik tarix) |
 | `vue-tsc`, `vite build` | Xatosiz |
-| CI | Windows o'rnatuvchisi har bosqichda build bo'ldi. Android APK 2–7-bosqichlarda build bo'ldi; 8-bosqich commit'ida (`9780960`) "Build APK" qadami yiqildi (8-bo'lim, 11-band) |
+| CI | Oxirgi commit (`bb5944b`): barcha job'lar o'tdi — core, API, Workers, Client, Windows o'rnatuvchisi, Android APK, API deploy va "dev" release. Bitta bir martalik yiqilish bor edi (8-bo'lim, 11-band) |
 
 Brauzerdagi tekshiruvlar (dev server, Chromium):
 - **O'lchamlar bo'yicha avtomatik tekshiruv.** 13 ta sahifa quyidagi kombinatsiyalarda gorizontal toshib chiqish va kesilgan yozuvlarga tekshirildi:
@@ -189,3 +189,7 @@ Brauzerdagi tekshiruvlar (dev server, Chromium):
 8. **Liquid Glass shakli** squash-and-stretch va so'nib boradigan "bo'yin" bilan qilingan. Asl topshiriqdagi "eski joyda botiq yarim doira izi" SVG path morphing orqali yanada aniqroq qilinishi mumkin.
 9. **Ikonka foni** `#050C26` dan Deep Navy `#07142F` ga o'zgartirilmadi, chunki buning uchun tasdiq yo'q.
 10. **Interfeys tili.** Asl topshiriq faqat o'zbekcha interfeysni so'ragan. Mavjud uch tilli tanlov (uz/ru/en) loyiha qoidasiga ko'ra saqlandi, o'zbekcha standart til.
+11. **CI'dagi bir martalik yiqilish.** 8-bosqich commit'ida (`9780960`) Android job'i "Build APK" qadamida 64 soniyada yiqildi; odatda bu qadam taxminan 190 soniya davom etadi.
+    - Shu commit'dagi Client job (vite build) va Windows build o'tgan.
+    - Keyingi commit'lar (`c2be4a2`, `bb5944b`) shu kodni o'zgartirmasdan, faqat CSS tuzatishlari bilan to'liq o'tdi.
+    - Loglarni ochiq API orqali o'qib bo'lmadi (avtorizatsiya kerak), shuning uchun aniq sabab noma'lum. Ehtimol tarmoq yoki Gradle bilan bog'liq vaqtinchalik nosozlik.
