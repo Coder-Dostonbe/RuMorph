@@ -4,7 +4,7 @@
 // the current page, which also keeps a marker bar and a bolder label, so it stays identifiable
 // while the indicator is elsewhere. The animation loop runs only while the indicator moves.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { visibleNav } from "../../app/nav";
 import { useI18n } from "../../i18n";
 import { useAdmin } from "../../stores/admin";
@@ -55,7 +55,14 @@ function onFocusOut(event: FocusEvent): void {
   if (!navEl.value?.contains(event.relatedTarget as Node | null)) hot.value = null;
 }
 
-watch(targetIndex, (index) => place(index, true));
+// The first route (a deep link, or the page the app reopened on) places the glass directly;
+// only later changes move it.
+let settled = false;
+void useRouter().isReady().then(() => nextTick(() => {
+  place(targetIndex.value, false);
+  settled = true;
+}));
+watch(targetIndex, (index) => place(index, settled));
 watch([() => items.value.length, collapsed], () => void nextTick(() => place(targetIndex.value, false)));
 
 // Fonts, the window size and the collapsed state move the items: snap to the new place.

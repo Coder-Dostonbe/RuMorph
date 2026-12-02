@@ -315,6 +315,7 @@ watch(() => core.status, () => (failure.value = ""));
 .page {
   max-width: 820px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-content: start;
 }
@@ -324,12 +325,15 @@ watch(() => core.status, () => (failure.value = ""));
 }
 .kinds {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
   gap: 0.5rem;
   margin-bottom: 1rem;
 }
+/* Narrow phones with large system text: a long word wraps instead of widening the page. */
 .kind {
   display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 0.2rem;
   text-align: left;
   padding: 0.7rem 0.8rem;
@@ -356,12 +360,17 @@ watch(() => core.status, () => (failure.value = ""));
 }
 .field-inline {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
   font-size: 0.9rem;
 }
 .field-inline .input {
   width: auto;
+  min-width: 0;
+  max-width: 100%;
 }
 table {
   width: 100%;

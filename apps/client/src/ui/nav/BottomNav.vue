@@ -5,7 +5,7 @@
 // covers content, and it steps aside while a text field has focus on a touch screen (the
 // on-screen keyboard is up).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { MOBILE_TABS, tabIndex } from "../../app/nav";
 import { useI18n } from "../../i18n";
 import AppIcon from "../AppIcon.vue";
@@ -37,7 +37,14 @@ function place(animate: boolean): void {
   liquid.place(link ? { start: link.offsetLeft + INSET, size: link.offsetWidth - 2 * INSET } : null, animate);
 }
 
-watch(current, () => place(true));
+// The first route (a deep link, or the page the app reopened on) places the glass directly;
+// only later changes move it.
+let settled = false;
+void useRouter().isReady().then(() => nextTick(() => {
+  place(false);
+  settled = true;
+}));
+watch(current, () => place(settled));
 
 // The on-screen keyboard: a focused text field on a touch screen.
 const typing = ref(false);
@@ -138,9 +145,11 @@ onBeforeUnmount(() => {
   border-radius: var(--radius);
   color: var(--muted);
   text-decoration: none;
-  /* Long names ("Упражнения") still fit a 360dp screen. */
-  font-size: clamp(0.62rem, 2.9vw, 0.72rem);
+  /* Long names ("Упражнения") fit a 360dp screen; with large system text the size stops at what
+     the tab's width allows, and a two-word name wraps to a second line. */
+  font-size: min(0.72rem, 2.9vw);
   letter-spacing: -0.01em;
+  line-height: 1.15;
   font-weight: var(--fw-medium);
   transition: color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
 }
@@ -159,9 +168,7 @@ onBeforeUnmount(() => {
 }
 .label {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: center;
 }
 .tab:focus-visible {
   outline: 2px solid var(--accent);
