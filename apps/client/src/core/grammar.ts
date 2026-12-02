@@ -271,9 +271,11 @@ export interface Summary {
   last_7_days: { day: string; state: "goal" | "active" | "empty" }[];
 }
 
-/** One day of the `activity` range: `actions` = reviews + test answers + readings + words added. */
+/** One day of the `activity` range: `actions` = reviews + test answers + readings + words added;
+ *  `level` 0–4 by actions (0, 1–9, 10–24, 25–49, 50+: HEAT_LEVELS in stats.py). */
 export interface ActivityDay extends DayActivity {
   actions: number;
+  level: 0 | 1 | 2 | 3 | 4;
   active: boolean;
 }
 

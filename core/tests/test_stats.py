@@ -3,7 +3,7 @@
 import pytest
 
 from tilsim_core.bridge import BridgeError, dispatch
-from tilsim_core.stats import activity, days, goal, local_day, month, streaks, summary
+from tilsim_core.stats import activity, days, goal, heat_level, local_day, month, streaks, summary
 
 TASHKENT = 300
 NOW = "2026-11-21T10:00:00Z"            # 15:00 in Tashkent
@@ -140,9 +140,15 @@ def test_activity_lists_the_last_days_oldest_first():
     assert today["actions"] == 3 + 10 + 0 + 1 and today["active"] is True
     reading_day = out[4]
     assert reading_day["day"] == "2026-11-19" and reading_day["actions"] == 1 and reading_day["reading_minutes"] == 10
+    assert today["level"] == 2 and reading_day["level"] == 1
     assert out[0] == {"day": "2026-11-15", "reviews": 0, "reviews_right": 0, "readings": 0, "reading_minutes": 0,
                       "tests": 0, "test_answers": 0, "test_right": 0, "words_added": 0, "due": 0,
-                      "actions": 0, "active": False}
+                      "actions": 0, "level": 0, "active": False}
+
+
+@pytest.mark.parametrize(("count", "level"), [(0, 0), (1, 1), (9, 1), (10, 2), (24, 2), (25, 3), (49, 3), (50, 4), (500, 4)])
+def test_heat_levels_follow_the_documented_ranges(count, level):
+    assert heat_level(count) == level
 
 
 def test_activity_covers_a_year_without_history():

@@ -70,6 +70,15 @@ def actions(day: dict) -> int:
     return day["reviews"] + day["test_answers"] + day["readings"] + day["words_added"]
 
 
+# Heatmap intensity by a day's actions: 0 none, 1: 1–9, 2: 10–24, 3: 25–49, 4: 50 or more.
+# The legend in the app (i18n `activity.levels`) states the same ranges.
+HEAT_LEVELS = (1, 10, 25, 50)
+
+
+def heat_level(count: int) -> int:
+    return sum(count >= t for t in HEAT_LEVELS)
+
+
 def streaks(per_day: dict[str, dict], today: date) -> dict:
     """Runs of consecutive active days. The current run ends today, or yesterday while today has
     no activity yet (the run is not broken until the day is over). Days after today are ignored."""
@@ -122,7 +131,8 @@ def activity(records: dict, now: str, count: int, offset_minutes: int) -> list[d
     for i in range(count - 1, -1, -1):
         d = (today - timedelta(days=i)).isoformat()
         day = per_day.get(d, _empty())
-        out.append({"day": d, **day, "actions": actions(day), "active": _active(day)})
+        count = actions(day)
+        out.append({"day": d, **day, "actions": count, "level": heat_level(count), "active": _active(day)})
     return out
 
 
@@ -186,5 +196,6 @@ def month(records: dict, year: int, month_number: int, offset_minutes: int) -> l
     return out
 
 
-__all__ = ["DAILY_GOAL_MAX", "DAILY_GOAL_MIN", "MATURE_DAYS", "actions", "activity", "days", "goal", "local_day",
+__all__ = ["DAILY_GOAL_MAX", "DAILY_GOAL_MIN", "HEAT_LEVELS", "MATURE_DAYS", "actions", "activity", "days", "goal",
+           "heat_level", "local_day",
            "month", "streaks", "summary", "week_days"]
