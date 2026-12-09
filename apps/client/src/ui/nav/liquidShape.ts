@@ -1,9 +1,10 @@
 // The desktop sidebar's Liquid Glass as a real shape: two capsules (a head that runs to the target
-// and a tail that follows on a softer spring) joined by sides that pinch inward — a concave waist
-// that deepens as they part and vanishes as they meet. The path is redrawn on each frame only
-// while the glass moves; at rest it is a plain rounded rectangle.
+// and a tail that follows just behind) joined by sides that pinch slightly inward — a shallow
+// concave waist while they are apart, gone as they meet. The deformation is kept small
+// (LIQUID_SHAPE), so the glass stays a recognisable rounded piece. The path is redrawn on each
+// frame only while the glass moves; at rest it is a plain rounded rectangle.
 import { ref, onBeforeUnmount, type Ref } from "vue";
-import { LIQUID_HEAD, LIQUID_TAIL, reducedMotion } from "../motion";
+import { LIQUID_HEAD, LIQUID_SHAPE, LIQUID_TAIL, reducedMotion } from "../motion";
 import { isSettled, stepSpring, type SpringState } from "./spring";
 
 export interface Capsule {
@@ -17,11 +18,11 @@ const f = (n: number) => (Math.round(n * 100) / 100).toString();
 
 /** The outline of two capsules of height `h` centred on `cx`, joined by concave sides. The waist
  *  narrows with their distance, up to `maxPinch` of the narrower capsule's width. */
-export function liquidPath(a: Capsule, b: Capsule, h: number, cx: number, radius: number, maxPinch = 0.62): string {
+export function liquidPath(a: Capsule, b: Capsule, h: number, cx: number, radius: number, maxPinch: number = LIQUID_SHAPE.maxPinch): string {
   const [u, l] = a.top <= b.top ? [a, b] : [b, a];
   const sep = l.top - u.top;
   const r = Math.max(0, Math.min(radius, h / 2, u.width / 2, l.width / 2));
-  const pinch = Math.min(maxPinch, sep / (h * 3));
+  const pinch = Math.min(maxPinch, (maxPinch * sep) / (h * LIQUID_SHAPE.pinchSpan));
   const waist = Math.min(u.width, l.width) * (1 - pinch);
   const [ul, ur] = [cx - u.width / 2, cx + u.width / 2];
   const [ll, lr] = [cx - l.width / 2, cx + l.width / 2];
@@ -47,8 +48,9 @@ export function liquidPath(a: Capsule, b: Capsule, h: number, cx: number, radius
   ].join(" ");
 }
 
-/** The tail narrows as it falls behind, so the trailing end looks drawn out. */
-export const tailWidth = (width: number, sep: number, h: number) => width * (1 - 0.3 * Math.min(1, sep / (2.5 * h)));
+/** The tail narrows a little as it falls behind, so the trailing end looks drawn out. */
+export const tailWidth = (width: number, sep: number, h: number) =>
+  width * (1 - LIQUID_SHAPE.tailNarrow * Math.min(1, sep / (LIQUID_SHAPE.reach * h)));
 
 export interface ShapeSlot {
   top: number;
@@ -78,9 +80,9 @@ export function useLiquidShape(parts: ShapeParts, radius = 12) {
   let sweep: Animation | null = null;
 
   function draw(): void {
-    // On a long jump the tail would trail across several items; it is drawn at most 2.5 item
-    // heights behind the head, so the shape stretches but never smears over the menu.
-    const reach = slot.height * 2.5;
+    // However long the jump, the tail is drawn at most half an item behind the head, so the glass
+    // only stretches slightly and never smears over the menu.
+    const reach = slot.height * LIQUID_SHAPE.reach;
     const tailTop = head.x + Math.max(-reach, Math.min(reach, tail.x - head.x));
     const sep = Math.abs(head.x - tailTop);
     const d = liquidPath({ top: head.x, width: slot.width }, { top: tailTop, width: tailWidth(slot.width, sep, slot.height) },
@@ -133,7 +135,7 @@ export function useLiquidShape(parts: ShapeParts, radius = 12) {
       sweep?.cancel();
       sweep = parts.sheen.value?.animate(
         [{ transform: `translateX(${-slot.width * 0.6}px)` }, { transform: `translateX(${slot.width * 1.1}px)` }],
-        { duration: 700, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" },
+        { duration: 520, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" },
       ) ?? null;
     }
     if (!frame) frame = requestAnimationFrame(tick);

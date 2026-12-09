@@ -7,7 +7,7 @@ import { onBeforeUnmount, ref, type Ref } from "vue";
 import { reducedMotion } from "../motion";
 import { isSettled, neck, stepSpring, stretch, type SpringState } from "./spring";
 
-const NECK_MS = 260;
+const NECK_MS = 170;
 
 export interface Slot {
   /** Offset along the axis, in px from the container's start. */

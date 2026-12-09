@@ -64,11 +64,11 @@ describe("liquid shape", () => {
     expect(fast.along).toBeGreaterThan(1);
     expect(fast.across).toBeLessThan(1);
     expect(stretch(1e6)).toEqual(stretch(-1e6));
-    expect(stretch(1e6).along).toBeLessThanOrEqual(1.4);
+    expect(stretch(1e6).along).toBeLessThanOrEqual(1.12);
   });
 
   it("the neck pinches, follows and fades out", () => {
-    expect(neck(0)).toEqual({ along: 1, across: 1, follow: 0, opacity: 0.85 });
+    expect(neck(0)).toEqual({ along: 1, across: 1, follow: 0, opacity: 0.45 });
     const mid = neck(0.5);
     expect(mid.across).toBeLessThan(mid.along);
     expect(neck(1).opacity).toBe(0);
