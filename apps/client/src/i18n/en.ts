@@ -154,7 +154,7 @@ const en: Messages = {
     active: "Active days",
     activeDetail: "{week} in 7 days, {month} in 30 days",
     system: "System status",
-    startHere: "To start: open a word in the dictionary, write its translation and make a flashcard.",
+    startHere: "To start: in the dictionary, tap the star on a word card or “Add to flashcards” in the word window.",
     intro: "Today's work and your results. Every number is counted from your own study on this device.",
     engineCard: "Grammar module (offline)",
     engineReady: "Running. Python {python}, tilsim_core {core}.",

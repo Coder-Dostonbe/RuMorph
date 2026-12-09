@@ -9,6 +9,10 @@ describe.each([["uz", uz], ["ru", ru], ["en", en]] as const)("%s", (_, m) => {
     expect(m.dictionary.mineEmpty).toContain(m.dictionary.addToCards);
   });
 
+  it("tells a new user on Home the real name of the add button", () => {
+    expect(m.home.startHere).toContain(m.dictionary.addToCards);
+  });
+
   it("puts the query into the no-results title", () => {
     expect(m.dictionary.noResults).toContain("{q}");
   });

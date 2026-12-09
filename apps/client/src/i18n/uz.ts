@@ -154,7 +154,7 @@ const uz = {
     active: "Faol kunlar",
     activeDetail: "7 kunda {week}, 30 kunda {month}",
     system: "Tizim holati",
-    startHere: "Boshlash uchun: Lug'atda so'zni oching, tarjimasini yozing va kartochka yarating.",
+    startHere: "Boshlash uchun: Lug'atda so'z kartasidagi yulduzchani yoki so'z oynasidagi «Kartochkalarga qo'shish» tugmasini bosing.",
     intro: "Bugungi ishlar va o'qish natijalaringiz. Barcha raqamlar shu qurilmadagi faoliyatingizdan hisoblanadi.",
     engineCard: "Grammatika moduli (offline)",
     engineReady: "Ishlayapti. Python {python}, tilsim_core {core}.",
