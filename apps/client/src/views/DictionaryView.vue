@@ -273,6 +273,26 @@ const openWord = computed(() =>
     : null,
 );
 
+// Columns in the card grid right now (CSS decides them): sections that are not laid out yet are
+// given a height from it, so the scrollbar and the letter jumps stay right.
+const sectionsEl = ref<HTMLElement | null>(null);
+const cols = ref(2);
+let resizer: ResizeObserver | null = null;
+function measureColumns(): void {
+  const grid = sectionsEl.value?.querySelector<HTMLElement>(".words");
+  if (!grid) return;
+  const n = getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length;
+  if (n > 0 && n !== cols.value) cols.value = n;
+}
+watch(sectionsEl, (el) => {
+  resizer?.disconnect();
+  if (el && typeof ResizeObserver !== "undefined") {
+    resizer = new ResizeObserver(measureColumns);
+    resizer.observe(el);
+  }
+});
+onBeforeUnmount(() => resizer?.disconnect());
+
 // Letter column: a tap jumps to the letter; on a phone the finger can also slide along the column.
 const sectionEls = new Map<string, HTMLElement>();
 const current = ref<string | null>(null);
@@ -374,11 +394,11 @@ function slideEnd(): void {
 
       <!-- Browsing: letter sections and the letter column. -->
       <div v-if="browsing && words" class="browse">
-        <div class="sections">
+        <div ref="sectionsEl" class="sections">
           <template v-if="dir === 'ru_uz'">
             <section v-for="s in shownRuSections" :key="'ru' + s.letter" :ref="(el) => setSection(s.letter, el)" class="letter-section">
               <h2 class="letter" lang="ru">{{ s.letter }}</h2>
-              <ul class="words" :style="{ containIntrinsicSize: `auto ${Math.ceil(s.items.length / 2) * 104}px` }">
+              <ul class="words" :style="{ containIntrinsicSize: `auto ${Math.ceil(s.items.length / cols) * 134}px` }">
                 <li v-for="w in s.items" :key="w.id">
                   <WordCard :head="w.lemma_accented ?? w.lemma" head-lang="ru" :translation="tr.get(w.id)" :word="w.lemma"
                     :description="w.description" :unchecked="tr.entry(w.id)?.verified === false" :active="w.id === openId"
@@ -390,7 +410,7 @@ function slideEnd(): void {
           <template v-else>
             <section v-for="s in shownUzSections" :key="'uz' + s.letter" :ref="(el) => setSection(s.letter, el)" class="letter-section">
               <h2 class="letter" lang="uz">{{ s.letter }}</h2>
-              <ul class="words" :style="{ containIntrinsicSize: `auto ${Math.ceil(s.items.length / 2) * 104}px` }">
+              <ul class="words" :style="{ containIntrinsicSize: `auto ${Math.ceil(s.items.length / cols) * 134}px` }">
                 <li v-for="r in s.items" :key="r.word.id">
                   <WordCard :head="r.translation" head-lang="uz" :translation="r.word.lemma_accented ?? r.word.lemma" :word="r.word.lemma"
                     :description="r.word.description" :unchecked="tr.entry(r.word.id)?.verified === false"
@@ -472,8 +492,9 @@ function slideEnd(): void {
 </template>
 
 <style scoped>
+/* Wide enough for four card columns on a large screen; the intro keeps its own reading width. */
 .page {
-  max-width: 1180px;
+  max-width: 1480px;
 }
 .dict-head {
   display: flex;
@@ -735,13 +756,16 @@ function slideEnd(): void {
   pointer-events: none;
 }
 
+/* As many columns as fit cards of at least 17rem (one on a phone, whatever its width), never more
+   than four: a card stays wide enough for a long word, and rows stay short enough to read. */
 .words {
+  --gap: 0.6rem;
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(max(min(17rem, 100%), calc((100% - 3 * var(--gap)) / 4)), 1fr));
+  gap: var(--gap);
 }
 
 /* What the card actions report (added, no voice, offline): at the bottom of the view, above the list. */
