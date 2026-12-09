@@ -327,6 +327,7 @@ const en: Messages = {
     direction: "Direction",
     dirRuUz: "Russian → Uzbek",
     dirUzRu: "Uzbek → Russian",
+    swapDirection: "Switch direction. Now: {now}",
     searchUz: "An Uzbek word: kitob, uy…",
     total: "{n} words in all",
     loadingWords: "Loading the words…",

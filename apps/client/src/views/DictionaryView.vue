@@ -10,6 +10,7 @@ import { keyValue } from "../data/keyValue";
 import {
   compareRu, compareUz, ruInitial, sections, uzHead, uzInitial, uzMatch, RU_LETTERS, UZ_LETTERS, type Section,
 } from "../dictionary/alphabet";
+import { parseDirection, type Direction } from "../dictionary/direction";
 import { allWords, searchAll, type ListedWord } from "../dictionary/words";
 import { format, locale, useI18n } from "../i18n";
 import { useCore } from "../stores/core";
@@ -22,8 +23,8 @@ import UncheckedMark from "../ui/UncheckedMark.vue";
 import WordDialog from "../ui/WordDialog.vue";
 import { callFailed, coreFailed } from "../ui/failure";
 import CoreLoading from "../ui/base/CoreLoading.vue";
+import DirectionSwitch from "../ui/dictionary/DirectionSwitch.vue";
 
-type Direction = "ru_uz" | "uz_ru";
 interface UzRow {
   word: ListedWord;
   translation: string;
@@ -39,7 +40,7 @@ const route = useRoute();
 const router = useRouter();
 
 const tab = ref<"all" | "mine">(route.query.tab === "mine" ? "mine" : "all");
-const dir = ref<Direction>(route.query.dir === "uz_ru" ? "uz_ru" : "ru_uz");
+const dir = ref<Direction>(parseDirection(route.query.dir) ?? "ru_uz");
 const query = ref(typeof route.query.q === "string" ? route.query.q : "");
 const pos = ref<PosFilter | "">("");
 const words = ref<ListedWord[] | null>(null);
@@ -143,13 +144,15 @@ watch(() => route.query, (rq) => {
   if (typeof rq.q === "string" && rq.q !== query.value) query.value = rq.q;
   if (typeof rq.word === "string" && rq.word !== openId.value) open(rq.word);
   if ((rq.tab === "mine") !== (tab.value === "mine")) tab.value = rq.tab === "mine" ? "mine" : "all";
+  const linked = parseDirection(rq.dir);
+  if (linked && linked !== dir.value) dir.value = linked;
 });
 onMounted(async () => {
   void vocab.load();
   void tr.load();
   if (route.query.dir === undefined) {
-    const saved = await keyValue.get("dictionary.direction");
-    if (saved === "ru_uz" || saved === "uz_ru") dir.value = saved;
+    const saved = parseDirection(await keyValue.get("dictionary.direction"));
+    if (saved) dir.value = saved;
   }
   void refresh();
 });
@@ -206,8 +209,13 @@ function slideEnd(): void {
 
 <template>
   <section class="page">
-    <h1>{{ m.dictionary.title }}</h1>
-    <p class="muted intro">{{ m.dictionary.intro }}</p>
+    <header class="dict-head">
+      <div class="titles">
+        <h1>{{ m.dictionary.title }}</h1>
+        <p class="muted intro">{{ m.dictionary.intro }}</p>
+      </div>
+      <DirectionSwitch v-model="dir" />
+    </header>
     <div v-if="core.status === 'failed'" class="alert err">{{ coreFailed(m, core.error) }}</div>
     <CoreLoading v-else-if="core.status !== 'ready'" />
 
@@ -218,14 +226,6 @@ function slideEnd(): void {
         </button>
         <button type="button" role="tab" class="seg" :class="{ active: tab === 'mine' }" :aria-selected="tab === 'mine'" @click="tab = 'mine'">
           {{ m.dictionary.tabMine }} ({{ vocab.rows.length }})
-        </button>
-      </div>
-      <div v-if="tab === 'all'" class="segmented" role="radiogroup" :aria-label="m.dictionary.direction">
-        <button type="button" role="radio" class="seg" :class="{ active: dir === 'ru_uz' }" :aria-checked="dir === 'ru_uz'" @click="dir = 'ru_uz'">
-          {{ m.dictionary.dirRuUz }}
-        </button>
-        <button type="button" role="radio" class="seg" :class="{ active: dir === 'uz_ru' }" :aria-checked="dir === 'uz_ru'" @click="dir = 'uz_ru'">
-          {{ m.dictionary.dirUzRu }}
         </button>
       </div>
       <input v-model="query" class="input" type="search" autocomplete="off" spellcheck="false" maxlength="60"
@@ -240,6 +240,7 @@ function slideEnd(): void {
 
     <div v-if="failure" class="alert err">{{ failure }}</div>
 
+    <div :key="tab + dir" class="dir-view">
     <template v-if="tab === 'all'">
       <div v-if="mismatch" class="alert warn switch">
         <span>{{ mismatch === 'uz_ru' ? m.dictionary.latinQuery : m.dictionary.cyrillicQuery }}</span>
@@ -329,8 +330,14 @@ function slideEnd(): void {
       <ul v-else class="words">
         <li v-for="row in mine" :key="row.id">
           <button type="button" class="word" :class="{ active: row.lexeme_id === openId }" @click="open(row.lexeme_id)">
-            <span class="lemma" lang="ru">{{ row.lemma }}</span>
-            <span v-if="tr.get(row.lexeme_id)" class="tr" lang="uz">{{ tr.get(row.lexeme_id) }}</span>
+            <template v-if="dir === 'uz_ru' && tr.get(row.lexeme_id)">
+              <span class="lemma" lang="uz">{{ tr.get(row.lexeme_id) }}</span>
+              <span class="tr" lang="ru">{{ row.lemma }}</span>
+            </template>
+            <template v-else>
+              <span class="lemma" lang="ru">{{ row.lemma }}</span>
+              <span v-if="tr.get(row.lexeme_id)" class="tr" lang="uz">{{ tr.get(row.lexeme_id) }}</span>
+            </template>
             <UncheckedMark v-if="tr.entry(row.lexeme_id)?.verified === false" />
             <span class="muted small">{{ m.dictionary.statuses[row.status] }}</span>
           </button>
@@ -338,6 +345,7 @@ function slideEnd(): void {
       </ul>
       <p v-if="vocab.rows.length && mine.length === 0" class="muted">{{ m.dictionary.nothing }}</p>
     </template>
+    </div>
 
     <WordDialog v-if="openId" @close="openId = null">
       <LexemeDetail :id="openId" closable @close="openId = null" @loaded="openInfo = $event">
@@ -358,8 +366,31 @@ function slideEnd(): void {
 .page {
   max-width: 1180px;
 }
+.dict-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 0.9rem;
+}
+.titles {
+  flex: 1 1 22rem;
+  min-width: 0;
+}
 .intro {
   max-width: 70ch;
+  margin-bottom: 0;
+}
+/* The list fades in when the direction or the tab changes. */
+.dir-view {
+  animation: dir-in var(--dur-2) var(--ease);
+}
+@keyframes dir-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 .controls {
   display: grid;
