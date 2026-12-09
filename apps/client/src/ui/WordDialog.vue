@@ -42,12 +42,28 @@ onBeforeUnmount(() => {
   padding: max(4vh, var(--status-h, 0px)) 1rem max(4vh, var(--nav-inset, 0px));
   background: var(--scrim);
   overflow-y: auto;
+  animation: scrim-in var(--dur-2) var(--ease);
 }
 .dialog {
   width: min(820px, 100%);
   outline: none;
+  /* Opens rising a little out of the page; short, and only opacity and transform change. */
+  animation: dialog-in var(--dur-3) var(--ease-out);
 }
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+/* Cards are a little translucent on the page; over other content the window must be solid to read. */
 .dialog :deep(.card) {
+  background: linear-gradient(180deg, rgb(255 255 255 / 3%), transparent 42%), var(--surface);
   box-shadow: var(--shadow-3);
 }
 @media (max-width: 600px) {

@@ -32,6 +32,7 @@ import LexemeDetail from "../ui/grammar/LexemeDetail.vue";
 import WordDialog from "../ui/WordDialog.vue";
 import { callFailed, coreFailed } from "../ui/failure";
 import CoreLoading from "../ui/base/CoreLoading.vue";
+import EmptyState from "../ui/base/EmptyState.vue";
 import AlphabetIndex from "../ui/dictionary/AlphabetIndex.vue";
 import DirectionSwitch from "../ui/dictionary/DirectionSwitch.vue";
 import SearchField from "../ui/dictionary/SearchField.vue";
@@ -104,6 +105,9 @@ const uzHits = computed(() =>
 );
 
 const browsing = computed(() => tab.value === "all" && !q.value);
+/** The word list (and, for Uzbek -> Russian, the translations) is still being read. */
+const listLoading = computed(() =>
+  !failure.value && core.status !== "failed" && (words.value === null || (dir.value === "uz_ru" && !tr.loaded)));
 
 // Drawn in parts (dictionary/progressive.ts): a new list starts with one chunk and grows while idle.
 const budget = ref(0);
@@ -437,13 +441,28 @@ onBeforeUnmount(() => {
           {{ mismatch === 'uz_ru' ? m.dictionary.dirUzRu : m.dictionary.dirRuUz }}
         </button>
       </div>
-      <p v-else-if="words === null || (dir === 'uz_ru' && !tr.loaded)" class="muted small">{{ m.dictionary.loadingWords }}</p>
+      <template v-else-if="listLoading">
+        <p class="muted small" role="status">{{ m.dictionary.loadingWords }}</p>
+        <!-- Placeholder cards in the shape of the real ones while the word list is read. -->
+        <ul class="words ghosts" aria-hidden="true">
+          <li v-for="i in 6" :key="i" class="ghost">
+            <span class="skeleton" style="width: 55%; height: 1.1rem" />
+            <span class="skeleton" style="width: 40%" />
+            <span class="skeleton" style="width: 70%; height: 0.75rem" />
+          </li>
+        </ul>
+      </template>
       <p v-else class="muted small">
         {{ format(q ? m.dictionary.found : m.dictionary.total, { n: shown }) }}
       </p>
 
+      <EmptyState v-if="browsing && words && !listLoading && shown === 0" icon="book" :title="m.dictionary.emptyCategory"
+        :text="m.dictionary.emptyCategoryHint">
+        <button v-if="pos" type="button" class="btn" @click="pos = ''">{{ m.dictionary.allPos }}</button>
+      </EmptyState>
+
       <!-- Browsing: letter sections and the letter column. -->
-      <div v-if="browsing && words" class="browse">
+      <div v-else-if="browsing && words && !listLoading" class="browse">
         <div ref="sectionsEl" class="sections">
           <template v-if="dir === 'ru_uz'">
             <section v-for="s in shownRuSections" :key="'ru' + s.letter" :ref="(el) => setSection(s.letter, el)" class="letter-section">
@@ -492,12 +511,17 @@ onBeforeUnmount(() => {
               @listen="listen(r.word.id, r.word.lemma)" @star="star(r.word)" />
           </li>
         </ul>
-        <p v-if="!busy && shown === 0 && words" class="muted">{{ m.dictionary.nothing }}</p>
+        <EmptyState v-if="!busy && shown === 0 && words" icon="search" :title="format(m.dictionary.noResults, { q })"
+          :text="dir === 'ru_uz' ? m.dictionary.noResultsRu : m.dictionary.noResultsUz">
+          <button v-if="pos" type="button" class="btn" @click="pos = ''">{{ m.dictionary.allPos }}</button>
+        </EmptyState>
       </template>
     </template>
 
     <template v-else>
-      <p v-if="vocab.rows.length === 0" class="muted">{{ m.dictionary.mineEmpty }}</p>
+      <EmptyState v-if="vocab.rows.length === 0" icon="cards" :title="m.dictionary.mineEmptyTitle" :text="m.dictionary.mineEmpty">
+        <button type="button" class="btn" @click="tab = 'all'">{{ m.dictionary.tabAll }}</button>
+      </EmptyState>
       <ul v-else class="words">
         <li v-for="row in mine" :key="row.id">
           <WordCard v-if="dir === 'uz_ru' && tr.get(row.lexeme_id)" :head="tr.get(row.lexeme_id)!" head-lang="uz"
@@ -511,7 +535,8 @@ onBeforeUnmount(() => {
             @listen="listen(row.lexeme_id, row.lemma)" @star="star({ id: row.lexeme_id, lemma: row.lemma, pos: row.pos })" />
         </li>
       </ul>
-      <p v-if="vocab.rows.length && mine.length === 0" class="muted">{{ m.dictionary.nothing }}</p>
+      <EmptyState v-if="vocab.rows.length && mine.length === 0" icon="search" :title="format(m.dictionary.noResults, { q })"
+        :text="m.dictionary.noResultsMine" />
     </template>
     </div>
 
@@ -750,6 +775,18 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(max(min(17rem, 100%), calc((100% - 3 * var(--gap)) / 4)), 1fr));
   gap: var(--gap);
+}
+
+/* Placeholder cards while the list loads. */
+.ghost {
+  display: grid;
+  gap: 0.55rem;
+  align-content: start;
+  min-height: 7rem;
+  padding: 0.95rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
 }
 
 /* What the card actions report (added, no voice, offline): at the bottom of the view, above the list. */
