@@ -4,6 +4,7 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { flip, parseDirection, sourceLang, targetLang, type Direction } from "../src/dictionary/direction";
 import DirectionSwitch from "../src/ui/dictionary/DirectionSwitch.vue";
+import SearchField from "../src/ui/dictionary/SearchField.vue";
 
 describe("direction", () => {
   it("flips both ways", () => {
@@ -43,5 +44,27 @@ describe("DirectionSwitch", () => {
     expect(html).toMatch(/class="dir-switch uz_ru"/);
     expect(html).toContain("Hozir: O&#39;zbek → Rus");
     expect(html).toContain(">O&#39;zbek → Rus<");
+  });
+});
+
+describe("SearchField", () => {
+  const render = (modelValue: string) =>
+    renderToString(createSSRApp({
+      render: () => h(SearchField, { modelValue, placeholder: "kitob, uy…", label: "Qidirish", lang: "uz" }),
+    }));
+
+  it("has no clear button while empty", async () => {
+    const html = await render("");
+    expect(html).toContain('placeholder="kitob, uy…"');
+    expect(html).toContain('aria-label="Qidirish"');
+    expect(html).toContain('lang="uz"');
+    expect(html).not.toContain("Qidiruvni tozalash");
+  });
+
+  it("offers to clear once something is typed", async () => {
+    const html = await render("kit");
+    expect(html).toContain('value="kit"');
+    expect(html).toContain('aria-label="Qidiruvni tozalash"');
+    expect(html).toMatch(/class="search-field filled"/);
   });
 });

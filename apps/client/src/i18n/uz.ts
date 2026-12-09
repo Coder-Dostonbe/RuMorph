@@ -328,6 +328,7 @@ const uz = {
     dirRuUz: "Rus → O'zbek",
     dirUzRu: "O'zbek → Rus",
     swapDirection: "Yo'nalishni almashtirish. Hozir: {now}",
+    clearSearch: "Qidiruvni tozalash",
     searchUz: "O'zbekcha so'z: kitob, uy…",
     total: "Jami {n} ta so'z",
     loadingWords: "So'zlar yuklanmoqda…",

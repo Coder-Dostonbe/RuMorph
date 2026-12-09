@@ -328,6 +328,7 @@ const ru: Messages = {
     dirRuUz: "Русский → Узбекский",
     dirUzRu: "Узбекский → Русский",
     swapDirection: "Сменить направление. Сейчас: {now}",
+    clearSearch: "Очистить поиск",
     searchUz: "Узбекское слово: kitob, uy…",
     total: "Всего слов: {n}",
     loadingWords: "Загружаем слова…",
