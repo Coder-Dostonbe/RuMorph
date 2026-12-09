@@ -178,7 +178,7 @@ RuMorph/
 │  │  │  ├─ sync/           sinxronizatsiya engine, tarjimalar sync
 │  │  │  ├─ api/            HTTP klient va tiplar
 │  │  │  ├─ pronunciation/  audio pleer, kesh, qurilma ovozi, kreditlar
-│  │  │  ├─ dictionary/     alifbo tartibi, so'zlar ro'yxati
+│  │  │  ├─ dictionary/     alifbo tartibi, so'zlar ro'yxati, yo'nalish, saqlash, qismlab chizish, scroll spy
 │  │  │  ├─ admin/          vaqtinchalik admin panel qismlari
 │  │  │  └─ i18n/           uz.ts, ru.ts, en.ts, index.ts
 │  │  ├─ public/            brand/zabon.png, py/ (core paketi), pyodide/
@@ -279,7 +279,7 @@ Menyu `src/app/nav.ts` da, yo'nalishlar `src/app/router.ts` da (hash history). F
 | Yo'nalish | Nomi (uz) | Fayl | Nima qiladi |
 | --------- | --------- | ---- | ----------- |
 | `/` | Bosh sahifa | `HomeView.vue` | Salomlashish, kunlik maqsad va tezkor amallar, ketma-ket kunlar, natijalar, haftalik grafik va 12 oylik heatmap, oxirgi so'zlar |
-| `/dictionary` | Lug'at | `DictionaryView.vue` | Ikki yo'nalish (rus → o'zbek, o'zbek → rus), alifbo tartibi, harf ustuni, so'z oynasi (`WordDialog.vue`) |
+| `/dictionary` | Lug'at | `DictionaryView.vue` | Ikki yo'nalish (dumaloq RU ↔ UZ tugmasi), qidiruv, turkum filtri, so'z kartalari (ovoz, yulduzcha), moslashuvchan grid, alifbo ustuni, so'z oynasi (`WordDialog.vue`). Batafsil: [DICTIONARY-REDESIGN.md](DICTIONARY-REDESIGN.md) |
 | `/cards` | Kartochkalar | `FlashcardsView.vue` | SM-2 takrorlash (4 tugma: qaytadan, qiyin, yaxshi, oson) |
 | `/reading` | O'qish | `ReadingView.vue` | Foydalanuvchi qo'shgan matnlar, so'zlarni tahlil qilish, o'qish vaqti |
 | `/tests` | Mashqlar | `TestsView.vue` | Mashqlar va "tez javob" o'yini (`QuestionCard.vue`) |
