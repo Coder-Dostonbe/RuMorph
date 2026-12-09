@@ -13,6 +13,7 @@ import {
 import { parseDirection, sourceLang, type Direction } from "../dictionary/direction";
 import { addToCards } from "../dictionary/saveWord";
 import { countThrough, grower, limitSections } from "../dictionary/progressive";
+import { activeSection, scrollParent } from "../dictionary/scrollSpy";
 import { allWords, searchAll, type ListedWord } from "../dictionary/words";
 import { format, locale, useI18n } from "../i18n";
 import { nextSpeed, stopAudio, type LastPress } from "../pronunciation/player";
@@ -25,11 +26,13 @@ import { useTranslations } from "../stores/translations";
 import { useSettings } from "../stores/settings";
 import { useVocabulary, type WordRef } from "../stores/vocabulary";
 import { useVoicePack } from "../stores/voicePack";
+import { reducedMotion } from "../ui/motion";
 import VocabEditor from "../ui/VocabEditor.vue";
 import LexemeDetail from "../ui/grammar/LexemeDetail.vue";
 import WordDialog from "../ui/WordDialog.vue";
 import { callFailed, coreFailed } from "../ui/failure";
 import CoreLoading from "../ui/base/CoreLoading.vue";
+import AlphabetIndex from "../ui/dictionary/AlphabetIndex.vue";
 import DirectionSwitch from "../ui/dictionary/DirectionSwitch.vue";
 import SearchField from "../ui/dictionary/SearchField.vue";
 import WordCard from "../ui/dictionary/WordCard.vue";
@@ -116,6 +119,7 @@ const shownUzSections = computed(() => limitSections(uzSections.value, budget.va
 const shownRuHits = computed(() => ruHits.value.slice(0, budget.value));
 const shownUzHits = computed(() => uzHits.value.slice(0, budget.value));
 const letters = computed<string[]>(() => [...(dir.value === "ru_uz" ? RU_LETTERS : UZ_LETTERS), "#"]);
+const indexLetters = computed(() => letters.value.filter((x) => x !== "#" || present.value.has("#")));
 const present = computed(() => new Set((dir.value === "ru_uz" ? ruSections.value : uzSections.value).map((s) => s.letter)));
 const shown = computed(() => {
   if (tab.value !== "all") return 0;
@@ -293,17 +297,56 @@ watch(sectionsEl, (el) => {
 });
 onBeforeUnmount(() => resizer?.disconnect());
 
-// Letter column: a tap jumps to the letter; on a phone the finger can also slide along the column.
+// Letter column (ui/dictionary/AlphabetIndex.vue). A tap scrolls smoothly to the letter; a finger
+// sliding along the column jumps at once. While the list scrolls, the current letter follows the
+// section being read.
 const sectionEls = new Map<string, HTMLElement>();
 const current = ref<string | null>(null);
-const sliding = ref(false);
+let scroller: HTMLElement | null = null;
+let spyFrame = 0;
+/** While a smooth jump runs, the passing sections must not move the letter. */
+let jumping = false;
+let jumpTimer: ReturnType<typeof setTimeout> | undefined;
 
 function setSection(letter: string, el: unknown): void {
   if (el instanceof HTMLElement) sectionEls.set(letter, el);
   else sectionEls.delete(letter);
 }
 
-async function jump(letter: string): Promise<void> {
+function shownLetters(): string[] {
+  return (dir.value === "ru_uz" ? shownRuSections.value : shownUzSections.value).map((s) => s.letter);
+}
+
+function spy(): void {
+  spyFrame = 0;
+  if (jumping || !scroller || !browsing.value) return;
+  const edge = scroller.getBoundingClientRect().top;
+  const tops = shownLetters().flatMap((letter) => {
+    const el = sectionEls.get(letter);
+    return el ? [{ letter, top: el.getBoundingClientRect().top - edge }] : [];
+  });
+  const active = activeSection(tops);
+  if (active !== current.value) current.value = active;
+}
+
+function onScroll(): void {
+  if (!spyFrame) spyFrame = requestAnimationFrame(spy);
+}
+
+function endJump(letter: string): void {
+  clearTimeout(jumpTimer);
+  scroller?.removeEventListener("scrollend", onScrollEnd);
+  jumping = false;
+  // Sections laid out on the way can differ a little from their estimated height: land exactly.
+  const el = sectionEls.get(letter);
+  if (el && scroller && Math.abs(el.getBoundingClientRect().top - scroller.getBoundingClientRect().top) > 4) {
+    el.scrollIntoView({ block: "start" });
+  }
+  current.value = letter;
+}
+let onScrollEnd: () => void = () => {};
+
+async function jump(letter: string, instant = false): Promise<void> {
   if (!present.value.has(letter)) return;
   current.value = letter;
   // A section further down may not be drawn yet: draw the list as far as it first.
@@ -312,30 +355,37 @@ async function jump(letter: string): Promise<void> {
     growth.reach(need);
     await nextTick();
   }
-  sectionEls.get(letter)?.scrollIntoView({ block: "start" });
+  const el = sectionEls.get(letter);
+  if (!el) return;
+  if (instant || reducedMotion.value || !scroller) {
+    el.scrollIntoView({ block: "start" });
+    return;
+  }
+  jumping = true;
+  onScrollEnd = () => endJump(letter);
+  scroller.addEventListener("scrollend", onScrollEnd, { once: true });
+  // scrollend may not come (no scroll needed, or an engine without it): settle after a while anyway.
+  clearTimeout(jumpTimer);
+  jumpTimer = setTimeout(() => endJump(letter), 1200);
+  el.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
-function letterAt(x: number, y: number): string | null {
-  const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-letter]");
-  return el?.dataset.letter ?? null;
-}
-
-function slideStart(e: PointerEvent): void {
-  if (e.pointerType === "mouse") return;
-  sliding.value = true;
-  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  slideMove(e);
-}
-
-function slideMove(e: PointerEvent): void {
-  if (!sliding.value) return;
-  const letter = letterAt(e.clientX, e.clientY);
-  if (letter && letter !== current.value) void jump(letter);
-}
-
-function slideEnd(): void {
-  sliding.value = false;
-}
+watch(sectionsEl, (el) => {
+  scroller?.removeEventListener("scroll", onScroll);
+  scroller = scrollParent(el);
+  scroller?.addEventListener("scroll", onScroll, { passive: true });
+  if (el) void nextTick(spy);
+});
+watch([dir, pos, words], () => {
+  current.value = null;
+  void nextTick(spy);
+});
+onBeforeUnmount(() => {
+  scroller?.removeEventListener("scroll", onScroll);
+  scroller?.removeEventListener("scrollend", onScrollEnd);
+  if (spyFrame) cancelAnimationFrame(spyFrame);
+  clearTimeout(jumpTimer);
+});
 </script>
 
 <template>
@@ -422,15 +472,7 @@ function slideEnd(): void {
           </template>
         </div>
 
-        <nav class="index" :aria-label="m.dictionary.alphabet" @pointerdown="slideStart" @pointermove="slideMove"
-          @pointerup="slideEnd" @pointercancel="slideEnd">
-          <button v-for="l in letters.filter((x) => x !== '#' || present.has('#'))" :key="l" type="button" class="index-letter"
-            :class="{ off: !present.has(l), current: current === l }" :data-letter="l" :disabled="!present.has(l)"
-            :aria-label="format(m.dictionary.jumpTo, { letter: l })" @click="jump(l)">
-            {{ l }}
-          </button>
-        </nav>
-        <div v-if="sliding && current" class="bubble" aria-hidden="true">{{ current }}</div>
+        <AlphabetIndex :letters="indexLetters" :present="present" :current="current" @jump="(l, instant) => jump(l, instant)" />
       </div>
 
       <!-- Searching: one list, best matches first. -->
@@ -696,64 +738,6 @@ function slideEnd(): void {
 .letter-section .words {
   /* Sections off screen are not laid out until they come near, so the full list stays fast on a phone. */
   content-visibility: auto;
-}
-
-.index {
-  position: sticky;
-  top: 0.5rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  height: calc(100dvh - 9rem);
-  max-height: 46rem;
-  min-height: 16rem;
-  padding: 0.25rem 0;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  touch-action: none;
-  user-select: none;
-}
-.index-letter {
-  flex: 1 1 0;
-  min-height: 0;
-  max-height: 1.6rem;
-  min-width: 1.9rem;
-  padding: 0 0.3rem;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: clamp(0.6rem, 1.9dvh, 0.82rem);
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.index-letter:hover:not(:disabled),
-.index-letter.current {
-  background: var(--accent-soft);
-}
-.index-letter.off {
-  color: var(--muted);
-  opacity: 0.45;
-  cursor: default;
-}
-.bubble {
-  position: fixed;
-  top: 40%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 20;
-  min-width: 4.5rem;
-  padding: 0.6rem 0.9rem;
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 2.2rem;
-  font-weight: 700;
-  text-align: center;
-  pointer-events: none;
 }
 
 /* As many columns as fit cards of at least 17rem (one on a phone, whatever its width), never more
