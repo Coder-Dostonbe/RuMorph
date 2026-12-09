@@ -4,6 +4,7 @@
 // Uzbek → Russian card too when the word has a translation (that card asks with it).
 import { computed, ref } from "vue";
 import type { VocabularyRow } from "../data/userData";
+import { addToCards, removeFromCards } from "../dictionary/saveWord";
 import { format, useI18n } from "../i18n";
 import { useCards } from "../stores/cards";
 import { useTranslations } from "../stores/translations";
@@ -27,13 +28,7 @@ async function add(): Promise<void> {
   busy.value = true;
   failure.value = "";
   try {
-    const existing = vocab.byLexeme.get(props.word.id);
-    const row = await vocab.save(props.word, {
-      note: existing?.note ?? "", examples: existing?.examples ?? [], status: existing?.status ?? "learning",
-    });
-    await cards.add(props.word.id, "ru_uz");
-    if (tr.get(props.word.id) !== null) await cards.add(props.word.id, "uz_ru");
-    emit("saved", row);
+    emit("saved", await addToCards(props.word, { vocab, cards, tr }));
   } catch (e) {
     failure.value = format(m.value.dictionary.saveFailed, { error: callFailed(m.value, e) });
   } finally {
@@ -45,9 +40,7 @@ async function remove(): Promise<void> {
   busy.value = true;
   failure.value = "";
   try {
-    await cards.remove(props.word.id, "ru_uz");
-    await cards.remove(props.word.id, "uz_ru");
-    await vocab.remove(props.word.id);
+    await removeFromCards(props.word.id, { vocab, cards });
   } catch (e) {
     failure.value = format(m.value.dictionary.saveFailed, { error: callFailed(m.value, e) });
   } finally {

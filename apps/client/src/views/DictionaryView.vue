@@ -3,7 +3,7 @@
 // searched by the Russian word (its form or beginning), Uzbek → Russian by the Uzbek translation.
 // A letter column on the right jumps to that letter's section. Translations come from
 // stores/translations.ts. Runs offline.
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { POS_FILTERS, type LexemeInfo, type PosFilter } from "../core/grammar";
 import { keyValue } from "../data/keyValue";
@@ -11,20 +11,28 @@ import {
   compareRu, compareUz, ruInitial, sections, uzHead, uzInitial, uzMatch, RU_LETTERS, UZ_LETTERS, type Section,
 } from "../dictionary/alphabet";
 import { parseDirection, sourceLang, type Direction } from "../dictionary/direction";
+import { addToCards } from "../dictionary/saveWord";
+import { countThrough, grower, limitSections } from "../dictionary/progressive";
 import { allWords, searchAll, type ListedWord } from "../dictionary/words";
 import { format, locale, useI18n } from "../i18n";
+import { nextSpeed, stopAudio, type LastPress } from "../pronunciation/player";
+import { pronounce } from "../pronunciation/pronounce";
+import { loadManifest, lookup, wordKey, type Manifest } from "../pronunciation/source";
+import { useCards } from "../stores/cards";
 import { useCore } from "../stores/core";
 import { useGrammar } from "../stores/grammar";
 import { useTranslations } from "../stores/translations";
-import { useVocabulary } from "../stores/vocabulary";
+import { useSettings } from "../stores/settings";
+import { useVocabulary, type WordRef } from "../stores/vocabulary";
+import { useVoicePack } from "../stores/voicePack";
 import VocabEditor from "../ui/VocabEditor.vue";
 import LexemeDetail from "../ui/grammar/LexemeDetail.vue";
-import UncheckedMark from "../ui/UncheckedMark.vue";
 import WordDialog from "../ui/WordDialog.vue";
 import { callFailed, coreFailed } from "../ui/failure";
 import CoreLoading from "../ui/base/CoreLoading.vue";
 import DirectionSwitch from "../ui/dictionary/DirectionSwitch.vue";
 import SearchField from "../ui/dictionary/SearchField.vue";
+import WordCard from "../ui/dictionary/WordCard.vue";
 
 interface UzRow {
   word: ListedWord;
@@ -93,6 +101,20 @@ const uzHits = computed(() =>
 );
 
 const browsing = computed(() => tab.value === "all" && !q.value);
+
+// Drawn in parts (dictionary/progressive.ts): a new list starts with one chunk and grows while idle.
+const budget = ref(0);
+const growth = grower((n) => (budget.value = n));
+const listSize = computed(() => {
+  if (tab.value !== "all") return 0;
+  if (dir.value === "ru_uz") return q.value ? ruHits.value.length : words.value?.length ?? 0;
+  return q.value ? uzHits.value.length : uzRows.value.length;
+});
+watch([listSize, dir, tab, pos, q, () => words.value], () => growth.restart(listSize.value), { immediate: true });
+const shownRuSections = computed(() => limitSections(ruSections.value, budget.value));
+const shownUzSections = computed(() => limitSections(uzSections.value, budget.value));
+const shownRuHits = computed(() => ruHits.value.slice(0, budget.value));
+const shownUzHits = computed(() => uzHits.value.slice(0, budget.value));
 const letters = computed<string[]>(() => [...(dir.value === "ru_uz" ? RU_LETTERS : UZ_LETTERS), "#"]);
 const present = computed(() => new Set((dir.value === "ru_uz" ? ruSections.value : uzSections.value).map((s) => s.letter)));
 const shown = computed(() => {
@@ -163,6 +185,88 @@ function open(id: string): void {
   openInfo.value = null;
 }
 
+// Card actions. Listen: the same voices as the word window, one word at a time; pressing again soon
+// slows it down. The star puts the word on the flashcards (or, once there, opens the word).
+const cards = useCards();
+const settings = useSettings();
+const voice = useVoicePack();
+const manifest = shallowRef<Manifest | null>(null);
+const playingId = ref<string | null>(null);
+const savingIds = reactive(new Set<string>());
+const justSaved = ref<string | null>(null);
+const lastPress = new Map<string, LastPress>();
+const notice = ref<{ text: string; tone: "ok" | "warn" } | null>(null);
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+let playTimer: ReturnType<typeof setTimeout> | undefined;
+
+function say(text: string, tone: "ok" | "warn"): void {
+  clearTimeout(noticeTimer);
+  notice.value = { text, tone };
+  noticeTimer = setTimeout(() => (notice.value = null), tone === "ok" ? 3500 : 8000);
+}
+
+/** A stress homograph (замок) has no button: no voice can know which word is meant. */
+function hasAudio(lemma: string): boolean {
+  return manifest.value !== null && !manifest.value.homographs.includes(wordKey(lemma));
+}
+
+function cardState(id: string, lemma: string) {
+  return {
+    audio: hasAudio(lemma),
+    playing: playingId.value === id,
+    saved: vocab.byLexeme.has(id),
+    saving: savingIds.has(id),
+    justSaved: justSaved.value === id,
+  };
+}
+
+async function listen(id: string, lemma: string): Promise<void> {
+  if (!manifest.value || playingId.value === id) return;
+  clearTimeout(playTimer);
+  const now = Date.now();
+  const speed = nextSpeed(lastPress.get(id) ?? null, now);
+  lastPress.set(id, { speed, at: now });
+  playingId.value = id;
+  const problem = await pronounce(lemma, lookup(manifest.value, lemma), speed, { apiUrl: settings.apiUrl, pack: voice }, m.value);
+  if (problem) say(problem, "warn");
+  playTimer = setTimeout(() => {
+    if (playingId.value === id) playingId.value = null;
+  }, problem ? 0 : 700);
+}
+
+async function star(word: WordRef): Promise<void> {
+  if (vocab.byLexeme.has(word.id)) {
+    open(word.id);
+    return;
+  }
+  if (savingIds.has(word.id)) return;
+  savingIds.add(word.id);
+  try {
+    await addToCards(word, { vocab, cards, tr });
+    justSaved.value = word.id;
+    setTimeout(() => {
+      if (justSaved.value === word.id) justSaved.value = null;
+    }, 400);
+    say(format(m.value.dictionary.addedToCards, { word: word.lemma }), "ok");
+  } catch (e) {
+    say(format(m.value.dictionary.saveFailed, { error: callFailed(m.value, e) }), "warn");
+  } finally {
+    savingIds.delete(word.id);
+  }
+}
+
+onMounted(() => {
+  void cards.load();
+  void voice.load();
+  loadManifest().then((data) => (manifest.value = data)).catch(() => (manifest.value = { words: {}, homographs: [] }));
+});
+onBeforeUnmount(() => {
+  growth.stop();
+  stopAudio();
+  clearTimeout(noticeTimer);
+  clearTimeout(playTimer);
+});
+
 const openWord = computed(() =>
   openInfo.value && openInfo.value.id === openId.value
     ? { id: openInfo.value.id, lemma: openInfo.value.lemma, pos: openInfo.value.pos }
@@ -179,9 +283,15 @@ function setSection(letter: string, el: unknown): void {
   else sectionEls.delete(letter);
 }
 
-function jump(letter: string): void {
+async function jump(letter: string): Promise<void> {
   if (!present.value.has(letter)) return;
   current.value = letter;
+  // A section further down may not be drawn yet: draw the list as far as it first.
+  const need = dir.value === "ru_uz" ? countThrough(ruSections.value, letter) : countThrough(uzSections.value, letter);
+  if (need > budget.value) {
+    growth.reach(need);
+    await nextTick();
+  }
   sectionEls.get(letter)?.scrollIntoView({ block: "start" });
 }
 
@@ -200,7 +310,7 @@ function slideStart(e: PointerEvent): void {
 function slideMove(e: PointerEvent): void {
   if (!sliding.value) return;
   const letter = letterAt(e.clientX, e.clientY);
-  if (letter && letter !== current.value) jump(letter);
+  if (letter && letter !== current.value) void jump(letter);
 }
 
 function slideEnd(): void {
@@ -266,31 +376,26 @@ function slideEnd(): void {
       <div v-if="browsing && words" class="browse">
         <div class="sections">
           <template v-if="dir === 'ru_uz'">
-            <section v-for="s in ruSections" :key="'ru' + s.letter" :ref="(el) => setSection(s.letter, el)" class="letter-section">
+            <section v-for="s in shownRuSections" :key="'ru' + s.letter" :ref="(el) => setSection(s.letter, el)" class="letter-section">
               <h2 class="letter" lang="ru">{{ s.letter }}</h2>
-              <ul class="words" :style="{ containIntrinsicSize: `auto ${Math.ceil(s.items.length / 2) * 64}px` }">
+              <ul class="words" :style="{ containIntrinsicSize: `auto ${Math.ceil(s.items.length / 2) * 104}px` }">
                 <li v-for="w in s.items" :key="w.id">
-                  <button type="button" class="word" :class="{ active: w.id === openId }" @click="open(w.id)">
-                    <span class="lemma" lang="ru">{{ w.lemma_accented ?? w.lemma }}</span>
-                    <span v-if="tr.get(w.id)" class="tr" lang="uz">{{ tr.get(w.id) }}</span>
-                    <UncheckedMark v-if="tr.entry(w.id)?.verified === false" />
-                    <span class="muted small desc">{{ w.description }}</span>
-                  </button>
+                  <WordCard :head="w.lemma_accented ?? w.lemma" head-lang="ru" :translation="tr.get(w.id)" :word="w.lemma"
+                    :description="w.description" :unchecked="tr.entry(w.id)?.verified === false" :active="w.id === openId"
+                    v-bind="cardState(w.id, w.lemma)" @open="open(w.id)" @listen="listen(w.id, w.lemma)" @star="star(w)" />
                 </li>
               </ul>
             </section>
           </template>
           <template v-else>
-            <section v-for="s in uzSections" :key="'uz' + s.letter" :ref="(el) => setSection(s.letter, el)" class="letter-section">
+            <section v-for="s in shownUzSections" :key="'uz' + s.letter" :ref="(el) => setSection(s.letter, el)" class="letter-section">
               <h2 class="letter" lang="uz">{{ s.letter }}</h2>
-              <ul class="words" :style="{ containIntrinsicSize: `auto ${Math.ceil(s.items.length / 2) * 64}px` }">
+              <ul class="words" :style="{ containIntrinsicSize: `auto ${Math.ceil(s.items.length / 2) * 104}px` }">
                 <li v-for="r in s.items" :key="r.word.id">
-                  <button type="button" class="word" :class="{ active: r.word.id === openId }" @click="open(r.word.id)">
-                    <span class="lemma" lang="uz">{{ r.translation }}</span>
-                    <span class="tr" lang="ru">{{ r.word.lemma_accented ?? r.word.lemma }}</span>
-                    <UncheckedMark v-if="tr.entry(r.word.id)?.verified === false" />
-                    <span class="muted small desc">{{ r.word.description }}</span>
-                  </button>
+                  <WordCard :head="r.translation" head-lang="uz" :translation="r.word.lemma_accented ?? r.word.lemma" :word="r.word.lemma"
+                    :description="r.word.description" :unchecked="tr.entry(r.word.id)?.verified === false"
+                    :active="r.word.id === openId" v-bind="cardState(r.word.id, r.word.lemma)" @open="open(r.word.id)"
+                    @listen="listen(r.word.id, r.word.lemma)" @star="star(r.word)" />
                 </li>
               </ul>
             </section>
@@ -311,23 +416,18 @@ function slideEnd(): void {
       <!-- Searching: one list, best matches first. -->
       <template v-else-if="q && !mismatch">
         <ul v-if="dir === 'ru_uz'" class="words">
-          <li v-for="w in ruHits" :key="w.id">
-            <button type="button" class="word" :class="{ active: w.id === openId }" @click="open(w.id)">
-              <span class="lemma" lang="ru">{{ w.lemma_accented ?? w.lemma }}</span>
-              <span v-if="tr.get(w.id)" class="tr" lang="uz">{{ tr.get(w.id) }}</span>
-              <UncheckedMark v-if="tr.entry(w.id)?.verified === false" />
-              <span class="muted small desc">{{ w.description }}</span>
-            </button>
+          <li v-for="w in shownRuHits" :key="w.id">
+            <WordCard :head="w.lemma_accented ?? w.lemma" head-lang="ru" :translation="tr.get(w.id)" :word="w.lemma"
+              :description="w.description" :unchecked="tr.entry(w.id)?.verified === false" :active="w.id === openId"
+              v-bind="cardState(w.id, w.lemma)" @open="open(w.id)" @listen="listen(w.id, w.lemma)" @star="star(w)" />
           </li>
         </ul>
         <ul v-else class="words">
-          <li v-for="r in uzHits" :key="r.word.id">
-            <button type="button" class="word" :class="{ active: r.word.id === openId }" @click="open(r.word.id)">
-              <span class="lemma" lang="uz">{{ r.translation }}</span>
-              <span class="tr" lang="ru">{{ r.word.lemma_accented ?? r.word.lemma }}</span>
-              <UncheckedMark v-if="tr.entry(r.word.id)?.verified === false" />
-              <span class="muted small desc">{{ r.word.description }}</span>
-            </button>
+          <li v-for="r in shownUzHits" :key="r.word.id">
+            <WordCard :head="r.translation" head-lang="uz" :translation="r.word.lemma_accented ?? r.word.lemma" :word="r.word.lemma"
+              :description="r.word.description" :unchecked="tr.entry(r.word.id)?.verified === false"
+              :active="r.word.id === openId" v-bind="cardState(r.word.id, r.word.lemma)" @open="open(r.word.id)"
+              @listen="listen(r.word.id, r.word.lemma)" @star="star(r.word)" />
           </li>
         </ul>
         <p v-if="!busy && shown === 0 && words" class="muted">{{ m.dictionary.nothing }}</p>
@@ -338,18 +438,15 @@ function slideEnd(): void {
       <p v-if="vocab.rows.length === 0" class="muted">{{ m.dictionary.mineEmpty }}</p>
       <ul v-else class="words">
         <li v-for="row in mine" :key="row.id">
-          <button type="button" class="word" :class="{ active: row.lexeme_id === openId }" @click="open(row.lexeme_id)">
-            <template v-if="dir === 'uz_ru' && tr.get(row.lexeme_id)">
-              <span class="lemma" lang="uz">{{ tr.get(row.lexeme_id) }}</span>
-              <span class="tr" lang="ru">{{ row.lemma }}</span>
-            </template>
-            <template v-else>
-              <span class="lemma" lang="ru">{{ row.lemma }}</span>
-              <span v-if="tr.get(row.lexeme_id)" class="tr" lang="uz">{{ tr.get(row.lexeme_id) }}</span>
-            </template>
-            <UncheckedMark v-if="tr.entry(row.lexeme_id)?.verified === false" />
-            <span class="muted small">{{ m.dictionary.statuses[row.status] }}</span>
-          </button>
+          <WordCard v-if="dir === 'uz_ru' && tr.get(row.lexeme_id)" :head="tr.get(row.lexeme_id)!" head-lang="uz"
+            :translation="row.lemma" :word="row.lemma" :status="m.dictionary.statuses[row.status]"
+            :unchecked="tr.entry(row.lexeme_id)?.verified === false" :active="row.lexeme_id === openId"
+            v-bind="cardState(row.lexeme_id, row.lemma)" @open="open(row.lexeme_id)" @listen="listen(row.lexeme_id, row.lemma)"
+            @star="star({ id: row.lexeme_id, lemma: row.lemma, pos: row.pos })" />
+          <WordCard v-else :head="row.lemma" head-lang="ru" :translation="tr.get(row.lexeme_id)" :word="row.lemma"
+            :status="m.dictionary.statuses[row.status]" :unchecked="tr.entry(row.lexeme_id)?.verified === false"
+            :active="row.lexeme_id === openId" v-bind="cardState(row.lexeme_id, row.lemma)" @open="open(row.lexeme_id)"
+            @listen="listen(row.lexeme_id, row.lemma)" @star="star({ id: row.lexeme_id, lemma: row.lemma, pos: row.pos })" />
         </li>
       </ul>
       <p v-if="vocab.rows.length && mine.length === 0" class="muted">{{ m.dictionary.nothing }}</p>
@@ -368,6 +465,9 @@ function slideEnd(): void {
         lexemes: g.lexicon.lexemes,
       }) }}
     </p>
+    <Transition name="toast">
+      <div v-if="notice" class="toast" :class="notice.tone" role="status">{{ notice.text }}</div>
+    </Transition>
   </section>
 </template>
 
@@ -641,40 +741,38 @@ function slideEnd(): void {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 0.45rem;
+  gap: 0.6rem;
 }
-.word {
-  width: 100%;
-  text-align: left;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.6rem;
-  padding: 0.55rem 0.75rem;
+
+/* What the card actions report (added, no voice, offline): at the bottom of the view, above the list. */
+.toast {
+  position: sticky;
+  bottom: 0.9rem;
+  z-index: 5;
+  width: fit-content;
+  max-width: min(36rem, 100%);
+  margin: 1rem auto 0;
+  padding: 0.6rem 1rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: 1px solid var(--card-border);
   background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
+  box-shadow: var(--shadow-3);
+  font-size: var(--fs-sm);
 }
-.word:hover {
-  border-color: var(--accent);
+.toast.ok {
+  border-color: color-mix(in srgb, var(--cyan) 45%, transparent);
 }
-.word.active {
-  border-color: var(--accent);
-  box-shadow: inset 3px 0 0 var(--accent);
+.toast.warn {
+  border-color: color-mix(in srgb, var(--warn) 55%, transparent);
 }
-.lemma {
-  font-weight: 700;
-  font-size: 1.02rem;
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease);
 }
-.tr {
-  color: var(--accent);
-  font-weight: 600;
-}
-.desc {
-  flex-basis: 100%;
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
 }
 .source {
   margin-top: 1.2rem;

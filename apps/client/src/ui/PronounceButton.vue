@@ -8,12 +8,10 @@
 // longer pause starts at 1x. The button itself shows no speed. Who made the voices is credited
 // on the About page, not here.
 import { computed, onBeforeUnmount, ref, watch } from "vue";
-import { platform } from "../app/platform";
 import { format, useI18n } from "../i18n";
-import { cached, keep } from "../pronunciation/audioCache";
-import { speak, voiceState } from "../pronunciation/deviceVoice";
-import { nextSpeed, playBlob, stopAudio, type LastPress, type Speed } from "../pronunciation/player";
-import { audioUrl, loadManifest, lookup, type Lookup } from "../pronunciation/source";
+import { nextSpeed, stopAudio, type LastPress } from "../pronunciation/player";
+import { pronounce } from "../pronunciation/pronounce";
+import { loadManifest, lookup, type Lookup } from "../pronunciation/source";
 import { useSettings } from "../stores/settings";
 import { useVoicePack } from "../stores/voicePack";
 
@@ -28,7 +26,6 @@ const found = ref<Lookup | null>(null);
 const busy = ref(false);
 const notice = ref("");
 const last = ref<LastPress | null>(null);
-const speed = computed<Speed>(() => last.value?.speed ?? 1);
 
 watch(() => props.lemma, async (lemma) => {
   found.value = null;
@@ -42,68 +39,17 @@ watch(() => props.lemma, async (lemma) => {
   }
 }, { immediate: true });
 
-const fromPack = computed(() => voice.has(props.lemma));
-const recording = computed(() => (found.value?.kind === "recording" ? found.value.recording : null));
 const visible = computed(() => found.value !== null && found.value.kind !== "homograph");
 
 onBeforeUnmount(stopAudio);
 
-async function fetchRecording(url: string): Promise<Blob> {
-  const hit = await cached(url);
-  if (hit) return hit;
-  if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("offline");
-  let response: Response;
-  try {
-    response = await fetch(url);
-  } catch {
-    throw new Error(navigator.onLine === false ? "offline" : "unreachable");
-  }
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const blob = await response.blob();
-  await keep(url, blob);
-  return blob;
-}
-
-function play(blob: Blob): Promise<void> {
-  return playBlob(blob, speed.value);
-}
-
-async function playRecording(): Promise<void> {
-  await play(await fetchRecording(audioUrl(settings.apiUrl, recording.value!.path)));
-}
-
-async function playPack(): Promise<boolean> {
-  const blob = await voice.audio(props.lemma);
-  if (!blob) return false;
-  await play(blob);
-  return true;
-}
-
-async function playDevice(): Promise<void> {
-  const state = await voiceState();
-  if (state !== "ready") {
-    notice.value = state === "no_russian"
-      ? (platform === "android" ? m.value.pronounce.noRussianAndroid : m.value.pronounce.noRussianWindows)
-      : m.value.pronounce.noVoice;
-    return;
-  }
-  await speak(props.lemma, speed.value);
-}
-
 async function listen(): Promise<void> {
-  if (busy.value) return;
+  if (busy.value || !found.value) return;
   busy.value = true;
   notice.value = "";
   last.value = { speed: nextSpeed(last.value, Date.now()), at: Date.now() };
   try {
-    if (fromPack.value && (await playPack())) return;
-    if (recording.value) await playRecording();
-    else await playDevice();
-  } catch (e) {
-    const detail = e instanceof Error ? e.message : String(e);
-    notice.value = detail === "offline" ? m.value.pronounce.offline
-      : detail === "unreachable" ? m.value.pronounce.unreachable
-        : format(m.value.pronounce.failed, { error: detail });
+    notice.value = await pronounce(props.lemma, found.value, last.value.speed, { apiUrl: settings.apiUrl, pack: voice }, m.value);
   } finally {
     busy.value = false;
   }
