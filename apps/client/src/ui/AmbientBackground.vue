@@ -1,17 +1,33 @@
 <script setup lang="ts">
-// The app's ambient light: a few large, soft colour areas over the base navy (or the light theme's
-// pale blue), so the background has depth without competing with text. Plain gradients, no image.
-// Two of the lights drift very slowly (transform only, composited); the drift is off on Android
-// and under reduced motion, and the background looks the same at rest.
+// The app's background: midnight navy (or the light theme's pale lavender-white) with two soft
+// FLOW ribbons, the emblem's blue → violet → warm sweep, far out of focus. They give the page
+// depth and the brand's movement without competing with text. One static SVG: painted once,
+// nothing animates, so it costs nothing while the app is in use.
 </script>
 
 <template>
   <div class="ambient" aria-hidden="true">
-    <span class="light blue" />
-    <span class="light cyan" />
-    <span class="light amber" />
-    <span class="light coral" />
-    <span class="light lavender" />
+    <svg class="ribbons" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="amb-flow-a" x1="0" y1="0" x2="1" y2="0.4">
+          <stop offset="0" stop-color="var(--ribbon-blue)" />
+          <stop offset="0.55" stop-color="var(--ribbon-violet)" />
+          <stop offset="1" stop-color="var(--ribbon-warm)" />
+        </linearGradient>
+        <linearGradient id="amb-flow-b" x1="1" y1="0" x2="0" y2="0.6">
+          <stop offset="0" stop-color="var(--ribbon-cyan)" />
+          <stop offset="1" stop-color="var(--ribbon-blue)" />
+        </linearGradient>
+        <filter id="amb-soft" x="-20%" y="-40%" width="140%" height="180%">
+          <feGaussianBlur stdDeviation="38" />
+        </filter>
+      </defs>
+      <g filter="url(#amb-soft)" fill="none" stroke-linecap="round">
+        <path d="M 620 -80 C 900 120, 1150 40, 1320 220 S 1560 520, 1720 430" stroke="url(#amb-flow-a)" stroke-width="150" />
+        <path d="M 760 40 C 1020 220, 1260 140, 1420 320" stroke="url(#amb-flow-b)" stroke-width="70" />
+        <path d="M -120 860 C 140 700, 380 820, 560 980" stroke="url(#amb-flow-a)" stroke-width="120" opacity="0.7" />
+      </g>
+    </svg>
   </div>
 </template>
 
@@ -22,73 +38,12 @@
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background:
-    linear-gradient(160deg, color-mix(in srgb, var(--aurora-blue) 60%, transparent) 0%, transparent 38%),
-    linear-gradient(340deg, color-mix(in srgb, var(--aurora-amber) 55%, transparent) 0%, transparent 34%),
-    var(--bg);
+  background: linear-gradient(180deg, var(--bg) 0%, var(--bg) 55%, var(--bg-deep) 100%);
 }
-.light {
+.ribbons {
   position: absolute;
-  border-radius: 50%;
-}
-/* Each light fades to nothing at its edge, so no blur filter is needed. */
-.blue {
-  width: 78vmax;
-  height: 78vmax;
-  left: -22vmax;
-  top: -34vmax;
-  background: radial-gradient(closest-side, var(--aurora-blue), transparent);
-  animation: drift-a 70s ease-in-out infinite alternate;
-}
-.cyan {
-  width: 56vmax;
-  height: 56vmax;
-  right: -18vmax;
-  top: 8vh;
-  background: radial-gradient(closest-side, var(--aurora-cyan), transparent);
-}
-.amber {
-  width: 64vmax;
-  height: 64vmax;
-  right: -14vmax;
-  bottom: -30vmax;
-  background: radial-gradient(closest-side, var(--aurora-amber), transparent);
-  animation: drift-b 90s ease-in-out infinite alternate;
-}
-.coral {
-  width: 38vmax;
-  height: 38vmax;
-  left: 18vw;
-  bottom: -20vmax;
-  background: radial-gradient(closest-side, var(--aurora-coral), transparent);
-}
-.lavender {
-  width: 40vmax;
-  height: 40vmax;
-  left: 42vw;
-  top: -22vmax;
-  background: radial-gradient(closest-side, var(--aurora-lavender), transparent);
-}
-.blue,
-.amber {
-  will-change: transform;
-}
-@keyframes drift-a {
-  to {
-    transform: translate3d(9vw, 7vh, 0) scale(1.08);
-  }
-}
-@keyframes drift-b {
-  to {
-    transform: translate3d(-8vw, -9vh, 0) scale(1.06);
-  }
-}
-:root.android .light {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .light {
-    animation: none;
-  }
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 </style>

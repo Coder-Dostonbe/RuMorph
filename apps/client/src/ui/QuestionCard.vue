@@ -63,8 +63,8 @@ const rule = computed(() => (q.value.rule ? g.rules[q.value.rule] ?? null : null
     </div>
 
     <template v-if="chosen !== null">
-      <p v-if="chosen === q.answer" class="verdict ok">{{ m.tests.right }}</p>
-      <p v-else class="verdict err">{{ format(m.tests.wrong, { answer: optionText(q.options[q.answer] ?? "") }) }}</p>
+      <p v-if="chosen === q.answer" class="verdict ok" role="status">{{ m.tests.right }}</p>
+      <p v-else class="verdict err" role="status">{{ format(m.tests.wrong, { answer: optionText(q.options[q.answer] ?? "") }) }}</p>
       <p v-if="showRule && rule" class="muted small">
         {{ m.tests.rule }}: <RouterLink :to="{ path: '/grammar', query: { rule: rule.id } }">{{ rule.name }}</RouterLink>
       </p>
@@ -113,23 +113,58 @@ const rule = computed(() => (q.value.rule ? g.rules[q.value.rule] ?? null : null
   border-radius: 4px;
   padding: 0 0.3rem;
 }
+.option {
+  transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease),
+    background-color var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease);
+}
+.option:not(:disabled):active {
+  transform: scale(0.98);
+}
+/* Answer feedback: the right answer settles with a short pop and a glow, a wrong pick shakes
+   once; the others step back. Colour and text say it too, so motion is never the only signal. */
 .option.right {
   border-color: var(--ok);
   background: var(--ok-soft);
   color: var(--ok);
   opacity: 1;
+  animation: answer-right var(--dur-4) var(--ease-spring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 18%, transparent);
 }
 .option.wrong {
   border-color: var(--err);
   background: var(--err-soft);
   color: var(--err);
   opacity: 1;
+  animation: answer-wrong 380ms var(--ease);
 }
 .option.dim {
-  opacity: 0.55;
+  opacity: 0.5;
+}
+@keyframes answer-right {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+@keyframes answer-wrong {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
 }
 .verdict {
   font-weight: 700;
+  animation: verdict-in var(--dur-3) var(--ease-out);
+}
+@keyframes verdict-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .option.right,
+  .option.wrong,
+  .verdict {
+    animation: none;
+  }
 }
 .verdict.ok {
   color: var(--ok);

@@ -24,6 +24,23 @@ const motivation = computed(() => m.value.home.motivation[dayNumber % m.value.ho
 
 <template>
   <header class="welcome">
+    <!-- Two FLOW ribbons cross the card behind the text, as on the emblem. -->
+    <svg class="ribbons" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="welcome-cool" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#2f6bff" stop-opacity="0" />
+          <stop offset="0.55" stop-color="#2f6bff" />
+          <stop offset="1" stop-color="#7a5cff" />
+        </linearGradient>
+        <linearGradient id="welcome-warm" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#d45bd6" stop-opacity="0" />
+          <stop offset="0.6" stop-color="#d45bd6" />
+          <stop offset="1" stop-color="#ffa03c" />
+        </linearGradient>
+      </defs>
+      <path class="ribbon cool" d="M-20 170 C 160 60, 300 210, 460 90 S 620 30, 640 20" />
+      <path class="ribbon warm" d="M-20 200 C 180 120, 320 230, 480 130 S 610 80, 640 70" />
+    </svg>
     <div class="text">
       <p class="date">{{ longDate(now) }}</p>
       <h1>{{ greeting }}</h1>
@@ -31,7 +48,7 @@ const motivation = computed(() => m.value.home.motivation[dayNumber % m.value.ho
       <p v-if="summary" class="summary">{{ summary }}</p>
     </div>
     <div class="brand">
-      <img src="/brand/zabon.png" alt="" class="logo" />
+      <img src="/brand/kalit.png" alt="" class="logo" />
       <span class="slogan">{{ m.app.slogan }}</span>
     </div>
   </header>
@@ -39,6 +56,9 @@ const motivation = computed(() => m.value.home.motivation[dayNumber % m.value.ho
 
 <style scoped>
 .welcome {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -53,6 +73,41 @@ const motivation = computed(() => m.value.home.motivation[dayNumber % m.value.ho
     radial-gradient(50% 80% at 38% 120%, color-mix(in srgb, var(--coral) 9%, transparent), transparent 70%),
     var(--card-bg);
   box-shadow: var(--card-shadow);
+}
+.ribbons {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ribbon {
+  fill: none;
+  stroke-width: 18;
+  stroke-linecap: round;
+  opacity: 0.16;
+  animation: ribbon-draw 1.4s var(--ease-out) both;
+}
+.ribbon.cool {
+  stroke: url(#welcome-cool);
+}
+.ribbon.warm {
+  stroke: url(#welcome-warm);
+  stroke-width: 10;
+  opacity: 0.14;
+  animation-delay: 120ms;
+}
+.ribbon {
+  stroke-dasharray: 900;
+}
+@keyframes ribbon-draw {
+  from {
+    stroke-dashoffset: 900;
+  }
+}
+:root[data-theme="light"] .ribbon {
+  opacity: 0.12;
 }
 .text {
   min-width: 0;
@@ -85,8 +140,10 @@ h1 {
   flex: none;
 }
 .logo {
-  width: 56px;
-  height: 56px;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--primary) 32%, transparent);
 }
 .slogan {
   color: var(--muted);

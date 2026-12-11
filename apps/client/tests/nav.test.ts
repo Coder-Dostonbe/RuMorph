@@ -12,7 +12,7 @@ vi.stubGlobal("localStorage", {
   setItem: (k: string, v: string) => void storage.set(k, v),
 });
 
-const { MOBILE_TABS, NAV, SECTION_GROUPS, tabIndex } = await import("../src/app/nav");
+const { MOBILE_TABS, NAV, SECTION_GROUPS, moreRoutes, tabIndex } = await import("../src/app/nav");
 const { useAdmin } = await import("../src/stores/admin");
 const MoreView = (await import("../src/views/MoreView.vue")).default;
 
@@ -26,8 +26,15 @@ describe("navigation", () => {
     for (const to of [...MOBILE_TABS.map((t) => t.to), ...NAV.map((n) => n.to)]) expect(routes).toContain(to);
   });
 
-  it("the bottom bar has the five slots of the phone layout", () => {
-    expect(MOBILE_TABS.map((t) => t.to)).toEqual(["/", "/cards", "/tests", "/analyze", "/more"]);
+  it("the bottom bar has the five slots of the phone layout, the dictionary second", () => {
+    expect(MOBILE_TABS.map((t) => t.to)).toEqual(["/", "/dictionary", "/cards", "/tests", "/more"]);
+  });
+
+  it("All sections lists only what has no tab, so the dictionary is in one place", () => {
+    const listed = moreRoutes(SECTION_GROUPS.flatMap((g) => g.routes));
+    expect(listed).not.toContain("/dictionary");
+    expect(listed).toContain("/analyze");
+    for (const tab of MOBILE_TABS) expect(listed).not.toContain(tab.to);
   });
 
   it("puts every section except Home in exactly one group of All sections", () => {
@@ -38,8 +45,9 @@ describe("navigation", () => {
 
   it("a page without a tab of its own belongs to All sections", () => {
     expect(tabIndex("/")).toBe(0);
-    expect(tabIndex("/tests")).toBe(2);
-    for (const path of ["/dictionary", "/settings", "/more", "/admin"]) expect(tabIndex(path)).toBe(4);
+    expect(tabIndex("/dictionary")).toBe(1);
+    expect(tabIndex("/tests")).toBe(3);
+    for (const path of ["/analyze", "/settings", "/more", "/admin"]) expect(tabIndex(path)).toBe(4);
   });
 });
 
@@ -50,15 +58,17 @@ describe("All sections", () => {
     return renderToString(app);
   };
 
-  it("shows every section with its description, and Admin only when unlocked", async () => {
+  it("shows every section without a tab, with its description, and Admin only when unlocked", async () => {
     setActivePinia(createPinia());
     const locked = await render();
-    expect(locked.match(/class="card interactive item"/g)).toHaveLength(NAV.length - 2);
-    expect(locked).toContain("So&#39;zlarni oraliqli takrorlash");
+    const withoutTab = NAV.filter((n) => !MOBILE_TABS.some((t) => t.to === n.to));
+    expect(locked.match(/class="card interactive item"/g)).toHaveLength(withoutTab.length - 1);
+    expect(locked).toContain("So&#39;z yoki matnning morfologik tahlili");
+    expect(locked).not.toContain('href="/dictionary"');
     expect(locked).not.toContain('href="/admin"');
 
     useAdmin().unlocked = true;
     const unlocked = await render();
-    expect(unlocked.match(/class="card interactive item"/g)).toHaveLength(NAV.length - 1);
+    expect(unlocked.match(/class="card interactive item"/g)).toHaveLength(withoutTab.length);
   });
 });

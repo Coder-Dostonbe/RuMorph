@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// "All sections": every section, grouped, as a card with its icon, name and one line on what it
-// does. The phone's bottom bar leads here; on a desktop the sidebar lists the same sections.
-// The admin card appears only while the admin mode is unlocked.
+// "All sections": the sections that have no tab in the phone's bottom bar, grouped, each as a card
+// with its icon, name and one line on what it does (Dictionary, Flashcards and Exercises are tabs,
+// so they are not repeated here). The admin card appears only while the admin mode is unlocked.
 import { computed } from "vue";
-import { SECTION_GROUPS, visibleNav } from "../app/nav";
+import { moreRoutes, SECTION_GROUPS, visibleNav } from "../app/nav";
 import { useI18n } from "../i18n";
 import { useAdmin } from "../stores/admin";
 import AppIcon from "../ui/AppIcon.vue";
@@ -15,7 +15,7 @@ const groups = computed(() => {
   const byRoute = new Map(visibleNav(admin.unlocked).map((item) => [item.to, item]));
   return SECTION_GROUPS.map((group) => ({
     title: group.title(m.value),
-    items: group.routes.flatMap((to) => {
+    items: moreRoutes(group.routes).flatMap((to) => {
       const item = byRoute.get(to);
       return item ? [{ to, icon: item.icon, label: item.label(m.value), description: item.description?.(m.value) ?? "" }] : [];
     }),

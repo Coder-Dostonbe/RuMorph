@@ -1,7 +1,8 @@
 // The app's sections, in menu order. Only finished sections are listed: there are no placeholder
 // pages. The admin items (technical pages) are hidden until the admin mode is unlocked.
-// Desktop: the sidebar lists NAV. Phone: the bottom bar holds MOBILE_TABS, and "All sections"
-// (/more) lists every section in SECTION_GROUPS.
+// Desktop: the sidebar lists NAV, grouped by SECTION_GROUPS. Phone: the bottom bar holds
+// MOBILE_TABS, and "All sections" (/more) lists the other sections, grouped, so no section is in
+// both places.
 import type { Messages } from "../i18n";
 
 export type IconName =
@@ -43,15 +44,18 @@ export interface Tab {
   icon: IconName;
 }
 
-/** The phone's bottom bar. The last tab is the "All sections" screen; it is the current tab on
- *  every page that has no tab of its own. */
+/** The phone's bottom bar: Home, the dictionary, the two daily practices, and "All sections".
+ *  The last tab is the current one on every page that has no tab of its own. */
 export const MOBILE_TABS: Tab[] = [
   { to: "/", label: (m) => m.nav.home, icon: "home" },
+  { to: "/dictionary", label: (m) => m.nav.dictionary, icon: "book" },
   { to: "/cards", label: (m) => m.nav.learn, icon: "cards" },
   { to: "/tests", label: (m) => m.nav.tests, icon: "tests" },
-  { to: "/analyze", label: (m) => m.nav.analyze, icon: "search" },
   { to: "/more", label: (m) => m.nav.sections, icon: "grid" },
 ];
+
+/** Sections listed on "All sections": those without a tab of their own in the bottom bar. */
+export const moreRoutes = (routes: string[]): string[] => routes.filter((to) => !MOBILE_TABS.some((tab) => tab.to === to));
 
 /** Which bottom-bar tab a route belongs to. */
 export const tabIndex = (path: string): number => {
