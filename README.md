@@ -1,8 +1,8 @@
-# Zabon (RuMorph)
+# KALIT (RuMorph)
 
 O'zbek tilida so'zlashuvchilar uchun rus tilini o'rganish platformasi. Windows va Android'da ishlaydi.
 
-- **Ilova nomi:** Zabon ("til"; ilgari Tilsim). Ichki nomlar (`uz.tilsim.app`, `tilsim_core`) o'zgarmagan, ma'lumotlar va yangilanishlar shu nomlarga bog'liq
+- **Ilova nomi:** KALIT (ilgari Zabon, undan oldin Tilsim). Ichki nomlar (`uz.tilsim.app`, `tilsim_core`) o'zgarmagan, ma'lumotlar va yangilanishlar shu nomlarga bog'liq
 - **Ichki loyiha nomi:** RuMorph / RussianMorph
 - **Repozitoriy:** `git@github.com:Coder-Dostonbe/RuMorph.git`
 - **Foydalanish:** shaxsiy sinov uchun. Ommaga chiqarilmaydi.
@@ -11,8 +11,8 @@ O'zbek tilida so'zlashuvchilar uchun rus tilini o'rganish platformasi. Windows v
 
 | Platforma | Fayl |
 | --------- | ---- |
-| Android | [**Zabon-android.apk**](https://github.com/Coder-Dostonbe/RuMorph/releases/download/dev/Zabon-android.apk) |
-| Windows | [**Zabon-windows-setup.exe**](https://github.com/Coder-Dostonbe/RuMorph/releases/download/dev/Zabon-windows-setup.exe) |
+| Android | [**KALIT-android.apk**](https://github.com/Coder-Dostonbe/RuMorph/releases/download/dev/KALIT-android.apk) |
+| Windows | [**KALIT-windows-setup.exe**](https://github.com/Coder-Dostonbe/RuMorph/releases/download/dev/KALIT-windows-setup.exe) |
 
 Havolalar har doim `main` branch'ning testlardan o'tgan oxirgi build'iga olib boradi.
 Bu sinov versiyalari: Windows o'rnatuvchisi imzolanmagan (SmartScreen chiqsa: **More info → Run anyway**),

@@ -307,7 +307,7 @@ export const useTranslations = defineStore("translations", () => {
     const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = "Zabon-tarjimalar.json";
+    a.download = "KALIT-tarjimalar.json";
     a.click();
     URL.revokeObjectURL(url);
     return { kind: "download" };

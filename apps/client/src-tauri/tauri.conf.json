@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Zabon",
+  "productName": "KALIT",
   "version": "0.1.0",
   "identifier": "uz.tilsim.app",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Zabon",
+        "title": "KALIT",
         "width": 1100,
         "height": 740,
         "minWidth": 360,
@@ -32,7 +32,7 @@
     ],
     "category": "Education",
     "shortDescription": "Rus tilini o'rganish",
-    "longDescription": "Zabon — o'zbek tilida so'zlashuvchilar uchun rus tilini o'rganish ilovasi.",
+    "longDescription": "KALIT — o'zbek tilida so'zlashuvchilar uchun rus tilini o'rganish ilovasi.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

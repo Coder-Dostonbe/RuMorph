@@ -1,0 +1,6 @@
+{
+  "default": "kalit-android.png",
+  "android_bg": "kalit-android-bg.png",
+  "android_fg": "kalit-android-fg.png",
+  "android_fg_scale": 100
+}

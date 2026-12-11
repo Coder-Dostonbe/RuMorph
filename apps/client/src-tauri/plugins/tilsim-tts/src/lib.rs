@@ -1,4 +1,4 @@
-//! Android text-to-speech for Zabon.
+//! Android text-to-speech for KALIT.
 //!
 //! Android's webview has no `speechSynthesis`, so words without a recorded pronunciation are
 //! read by the phone's own TTS engine through this plugin (android/.../TtsPlugin.kt). The

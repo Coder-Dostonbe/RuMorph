@@ -253,7 +253,9 @@ jobs:
           ls "$NDK_HOME" > /dev/null
           node scripts/set-version.mjs "0.1.${{ github.run_number }}"
           npx tauri android init --ci
-          npx tauri icon ../../brand/zabon-android.png -o src-tauri/icons
+          # init writes Tauri's default launcher icons; put the committed KALIT ones over them
+          # (adaptive icon: background + foreground layers, brand/README.md).
+          cp -r src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
           npx tauri android build --apk --target aarch64 --target armv7
       - name: Sign APK
         working-directory: apps/client
@@ -391,22 +393,22 @@ jobs:
           VERSION="0.1.${{ github.run_number }}"
           BASE="https://github.com/$GH_REPO/releases/download/dev"
           NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          NOTES="Zabon $VERSION (${GITHUB_SHA::7})"
+          NOTES="KALIT $VERSION (${GITHUB_SHA::7})"
           mkdir upload
-          cp artifacts/tilsim-windows-installer/*.exe upload/Zabon-windows-setup.exe
-          cp artifacts/tilsim-android-apk/Tilsim-android.apk upload/Zabon-android.apk
+          cp artifacts/tilsim-windows-installer/*.exe upload/KALIT-windows-setup.exe
+          cp artifacts/tilsim-android-apk/Tilsim-android.apk upload/KALIT-android.apk
           # Update descriptions (src-tauri/src/update.rs), only for builds that can update.
           SIG=$(ls artifacts/tilsim-windows-installer/*.sig 2>/dev/null | head -1 || true)
           if [ -n "$SIG" ]; then
-            jq -n --arg v "$VERSION" --arg n "$NOTES" --arg d "$NOW" --arg s "$(cat "$SIG")" --arg u "$BASE/Zabon-windows-setup.exe" \
+            jq -n --arg v "$VERSION" --arg n "$NOTES" --arg d "$NOW" --arg s "$(cat "$SIG")" --arg u "$BASE/KALIT-windows-setup.exe" \
               '{version: $v, notes: $n, pub_date: $d, platforms: {"windows-x86_64": {signature: $s, url: $u}}}' > upload/latest.json
           fi
           if [ -f artifacts/tilsim-android-apk/signed-with-repo-key ]; then
-            jq -n --arg v "$VERSION" --arg n "$NOTES" --arg s "$(sha256sum upload/Zabon-android.apk | cut -d' ' -f1)" --arg u "$BASE/Zabon-android.apk" \
+            jq -n --arg v "$VERSION" --arg n "$NOTES" --arg s "$(sha256sum upload/KALIT-android.apk | cut -d' ' -f1)" --arg u "$BASE/KALIT-android.apk" \
               '{version: $v, notes: $n, sha256: $s, url: $u}' > upload/android.json
           fi
           ls -la upload
           gh release delete dev --cleanup-tag --yes || true
           gh release create dev upload/* --prerelease --target "$GITHUB_SHA" \
-            --title "Zabon $VERSION — sinov versiyasi (${GITHUB_SHA::7})" \
+            --title "KALIT $VERSION — sinov versiyasi (${GITHUB_SHA::7})" \
             --notes "main branch'ning oxirgi muvaffaqiyatli build'i. Faqat sinov uchun: Windows o'rnatuvchisi imzolanmagan (SmartScreen ogohlantiradi), Android APK release build (arm64 + armv7)."

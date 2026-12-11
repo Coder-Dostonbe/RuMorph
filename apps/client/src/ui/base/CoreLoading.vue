@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Shown while the offline grammar module (Pyodide) starts: the Zabon logo breathing, a light
+// Shown while the offline grammar module (Pyodide) starts: the KALIT logo breathing, a light
 // running along a thin track, and what is happening. It exists only while loading, so its
 // animations stop with it; under reduced motion they do not run.
 import { useI18n } from "../../i18n";
@@ -10,7 +10,7 @@ const m = useI18n();
 <template>
   <div class="loading" role="status" aria-live="polite">
     <span class="logo-wrap" aria-hidden="true">
-      <img src="/brand/zabon.png" alt="" class="logo" />
+      <img src="/brand/kalit.png" alt="" class="logo" />
     </span>
     <div class="text">
       <p class="message">{{ m.analyze.coreLoading }}</p>

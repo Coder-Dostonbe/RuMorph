@@ -3,7 +3,7 @@ name = "tauri-plugin-tilsim-tts"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Zabon: read a Russian word aloud with Android's own text-to-speech (Android only)."
+description = "KALIT: read a Russian word aloud with Android's own text-to-speech (Android only)."
 links = "tauri-plugin-tilsim-tts"
 
 [dependencies]

@@ -1,22 +1,26 @@
-# Zabon — logo
+# KALIT — logo (FLOW)
 
-Logoni Doston tayyorlab berdi (`zabon-original.png`): chapda to'liq logo (belgi, "ZABON" yozuvi,
-shior), o'ngda ilova ikonkasi. Belgi: "Z" harfi, ichida nutq pufakchasi (uch nuqta), ustida
-ochilgan kitob. Ranglar: ko'k `#1E6EFF` → firuza, to'q sariq `#FF8C1E` → sariq, fon to'q ko'k.
+Belgi: "FLOW — Speech Flow". Bir-biriga o'ralgan shaffof lentalar, ular ichida ikki yuz va
+o'rtada tovush to'lqini: tillar orasida oqib o'tadigan nutq va bilim. Doston tanlagan asl rasm:
+[`design/brand/flow-reference.webp`](../design/brand/flow-reference.webp). Ikonkalar faqat shu
+rasmdan olinadi: lentalar, yuzlar, to'lqin va ranglar qayta chizilmaydi.
 
 | Fayl | Nima |
 | ---- | ---- |
-| `zabon-original.png` | Doston bergan asl rasm (1536×1024). |
-| `zabon-icon.png` | Ikonka: dumaloq burchakli plitka, to'q sariqdan ko'kka o'tuvchi hoshiya. Windows ikonkalari va ilova ichidagi logo shundan. |
-| `zabon-android.png` | Android ikonkasi: belgi butun kvadratni to'ldiradigan fonda, markazning yarmida. Android o'z shaklini (doira, kvadrat) o'zi qirqadi. |
+| `kalit-icon.png` | Asl plitka, tashqaridagi qora fon shaffof qilingan (1024). Windows ikonkalari, favicon va ilova ichidagi logo shundan. |
+| `kalit-android-bg.png` | Android adaptive icon foni: plitkaning o'z foni, silliqlanib butun kvadratga yoyilgan. |
+| `kalit-android-fg.png` | Android adaptive icon old qatlami: asl rasmdagi belgi, xavfsiz zonaga (markazning 61 %) sig'adigan o'lchamda, chetlari fonga silliq o'tadi. |
+| `kalit-android.png` | Ikki qatlam birga: adaptive icon'ni bilmaydigan launcher'lar uchun. |
+| `kalit-android.json` | `tauri icon` uchun manifest. |
 
-Ikkalasi `tools/brand/build_icons.py` bilan asl rasmdagi o'ng ikonkadan olinadi (Pillow kerak).
-Belgi plitka ichidan ajratib olinib, toza fonga qo'yiladi: shunda kichik o'lchamda ham tiniq turadi
-va plitkaning nuri burchaklarga tushmaydi.
+Hammasi `tools/brand/build_flow_icons.py` bilan yaratiladi (Pillow, NumPy). Ikonkalarni yangilash
+(`apps/client` ichida):
 
-Ikonkalarni yangilash (`apps/client` ichida):
+    python ../../tools/brand/build_flow_icons.py
+    npx tauri icon ../../brand/kalit-icon.png -o <tmp>/w           # Windows: android/ dan boshqa fayllarni src-tauri/icons ga ko'chiring
+    npx tauri icon ../../brand/kalit-android.json -o <tmp>/a       # Android: <tmp>/a/android ni src-tauri/icons/android o'rniga qo'ying
 
-    npx tauri icon ../../brand/zabon-icon.png -o src-tauri/icons      # Windows
-    npx tauri icon ../../brand/zabon-android.png -o /tmp/a && cp -r /tmp/a/android src-tauri/icons/
+Tayyor ikonkalar repoda turadi; CI ularni qayta yaratmaydi. `tauri android init` o'zining standart
+ikonkalarini qo'yadi, shuning uchun init'dan keyin (CI ham shunday qiladi):
 
-CI Android yig'ishda ikonkalarni `zabon-android.png` dan qayta yaratadi.
+    cp -r src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
