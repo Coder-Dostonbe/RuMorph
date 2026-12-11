@@ -319,12 +319,10 @@ const uz = {
   },
   dictionary: {
     title: "Lug'at",
-    intro: "Lug'atdagi barcha so'zlar alifbo tartibida. O'ngdagi harfni bosing: shu harf bo'limiga o'tadi. So'zni bosing: tarjimasi, shakllari va qoidalari ochiladi.",
     tabAll: "Barcha so'zlar",
     tabMine: "Mening so'zlarim",
     search: "Qidirish",
     searchAll: "Ruscha so'z yoki uning boshi: книги, кни…",
-    direction: "Yo'nalish",
     dirRuUz: "Rus → O'zbek",
     dirUzRu: "O'zbek → Rus",
     swapDirection: "Yo'nalishni almashtirish. Hozir: {now}",

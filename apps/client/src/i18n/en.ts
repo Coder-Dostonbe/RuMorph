@@ -319,12 +319,10 @@ const en: Messages = {
   },
   dictionary: {
     title: "Dictionary",
-    intro: "Every word of the dictionary in alphabetical order. Tap a letter on the right to jump to it. Tap a word to see its translation, forms and rules.",
     tabAll: "All words",
     tabMine: "My words",
     search: "Search",
     searchAll: "A Russian word or its beginning: книги, кни…",
-    direction: "Direction",
     dirRuUz: "Russian → Uzbek",
     dirUzRu: "Uzbek → Russian",
     swapDirection: "Switch direction. Now: {now}",

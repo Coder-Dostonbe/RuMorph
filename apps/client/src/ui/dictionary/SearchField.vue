@@ -98,9 +98,14 @@ function onKey(e: KeyboardEvent): void {
   font: inherit;
   outline: none;
 }
+/* On a narrow screen a long hint ends in an ellipsis instead of being cut mid-word. */
 .field::placeholder {
   color: var(--muted);
   opacity: 0.85;
+  text-overflow: ellipsis;
+}
+.field:placeholder-shown {
+  text-overflow: ellipsis;
 }
 .field::-webkit-search-cancel-button {
   appearance: none;

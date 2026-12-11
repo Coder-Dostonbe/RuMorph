@@ -394,17 +394,17 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="page">
-    <header class="dict-head">
-      <div class="titles">
-        <h1>{{ m.dictionary.title }}</h1>
-        <p class="muted intro">{{ m.dictionary.intro }}</p>
-      </div>
-      <DirectionSwitch v-model="dir" />
-    </header>
+    <h1 class="dict-title">{{ m.dictionary.title }}</h1>
     <div v-if="core.status === 'failed'" class="alert err">{{ coreFailed(m, core.error) }}</div>
     <CoreLoading v-else-if="core.status !== 'ready'" />
 
-    <div class="card controls">
+    <div class="controls">
+      <div class="search-row">
+        <SearchField v-model="query" class="find-search" :label="m.dictionary.search"
+          :lang="tab === 'all' ? sourceLang(dir) : undefined"
+          :placeholder="tab === 'mine' ? m.dictionary.searchMine : dir === 'ru_uz' ? m.dictionary.searchAll : m.dictionary.searchUz" />
+        <DirectionSwitch v-model="dir" />
+      </div>
       <div class="tabs" :class="tab" role="tablist">
         <span class="tabs-thumb" aria-hidden="true" />
         <button type="button" role="tab" class="tab-btn" :class="{ active: tab === 'all' }" :aria-selected="tab === 'all'" @click="tab = 'all'">
@@ -414,20 +414,15 @@ onBeforeUnmount(() => {
           {{ m.dictionary.tabMine }} <span class="count">{{ vocab.rows.length }}</span>
         </button>
       </div>
-      <div class="find">
-        <SearchField v-model="query" class="find-search" :label="m.dictionary.search"
-          :lang="tab === 'all' ? sourceLang(dir) : undefined"
-          :placeholder="tab === 'mine' ? m.dictionary.searchMine : dir === 'ru_uz' ? m.dictionary.searchAll : m.dictionary.searchUz" />
-        <div v-if="tab === 'all'" class="select-wrap" :class="{ chosen: pos !== '' }">
-          <select v-model="pos" class="pos-select" :aria-label="m.dictionary.pos">
-            <option value="">{{ m.dictionary.allPos }}</option>
-            <option v-for="p in POS_FILTERS" :key="p" :value="p">{{ g.name(p === 'VERB' ? 'INFN' : p) }}</option>
-          </select>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="m7 10 5 5 5-5" />
-          </svg>
-        </div>
+      <div v-if="tab === 'all'" class="select-wrap" :class="{ chosen: pos !== '' }">
+        <select v-model="pos" class="pos-select" :aria-label="m.dictionary.pos">
+          <option value="">{{ m.dictionary.allPos }}</option>
+          <option v-for="p in POS_FILTERS" :key="p" :value="p">{{ g.name(p === 'VERB' ? 'INFN' : p) }}</option>
+        </select>
+        <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="m7 10 5 5 5-5" />
+        </svg>
       </div>
     </div>
 
@@ -559,25 +554,13 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* Wide enough for four card columns on a large screen; the intro keeps its own reading width. */
+/* Wide enough for four card columns on a large screen. */
 .page {
   max-width: 1480px;
 }
-.dict-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-  margin-bottom: 0.9rem;
-}
-.titles {
-  flex: 1 1 22rem;
-  min-width: 0;
-}
-.intro {
-  max-width: 70ch;
-  margin-bottom: 0;
+/* The title goes straight into the controls: no subtitle, little space. */
+.dict-title {
+  margin-bottom: 0.6rem;
 }
 /* The list fades in when the direction or the tab changes. */
 .dir-view {
@@ -589,18 +572,33 @@ onBeforeUnmount(() => {
     transform: translateY(4px);
   }
 }
+/* Search with the RU <-> UZ switch beside it, then the tabs, then the part of speech: one row each.
+   Each control has its own glass surface, so the group needs no card around it. */
 .controls {
   display: grid;
-  gap: 0.7rem;
-  padding: 0.8rem;
-  margin-bottom: 0.8rem;
+  justify-items: start;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-self: stretch;
+  min-width: 0;
+}
+.find-search {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
-/* All words / My words: two halves with a glass thumb that slides under the chosen one. */
+/* All words / My words: two equal halves with a glass thumb that slides under the chosen one.
+   As wide as its labels on a large screen, the full row on a phone. */
 .tabs {
   position: relative;
-  display: grid;
+  display: inline-grid;
   grid-template-columns: 1fr 1fr;
+  width: min(100%, 24rem);
   padding: 3px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
@@ -617,7 +615,7 @@ onBeforeUnmount(() => {
   background:
     linear-gradient(180deg, rgb(255 255 255 / 16%), transparent 55%),
     linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, var(--cyan)));
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 24%, transparent);
   transition: transform var(--dur-3) var(--ease-out);
 }
 .tabs.mine .tabs-thumb {
@@ -629,26 +627,42 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  min-height: 2.5rem;
-  padding: 0.4rem 0.8rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.75rem;
   border: 0;
   border-radius: calc(var(--radius-sm) - 3px);
   background: none;
   color: var(--muted);
   font: inherit;
+  font-size: var(--fs-sm);
   font-weight: var(--fw-semibold);
+  white-space: nowrap;
   cursor: pointer;
   transition: color var(--dur-2) var(--ease);
 }
+/* A finger needs a taller target than a mouse pointer. */
+@media (pointer: coarse) {
+  .tab-btn {
+    min-height: 2.5rem;
+  }
+}
 @media (max-width: 600px) {
+  .tabs {
+    width: 100%;
+  }
   .tab-btn {
     gap: 0.25rem;
-    padding: 0.4rem 0.3rem;
-    font-size: var(--fs-sm);
+    padding: 0.25rem 0.3rem;
   }
   .tabs .count {
     min-width: 1.2rem;
     padding: 0.05rem 0.3rem;
+  }
+}
+/* The smallest phones: "My words" and its count must fit half of the row with room to spare. */
+@media (max-width: 360px) {
+  .tab-btn {
+    font-size: var(--fs-xs);
   }
 }
 .tab-btn:hover:not(.active) {
@@ -667,34 +681,25 @@ onBeforeUnmount(() => {
   line-height: 1.5;
 }
 
-/* Search and part of speech side by side; the filter drops under the search when space runs out. */
-.find {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-.find-search {
-  flex: 1 1 18rem;
-}
 .select-wrap {
   position: relative;
-  flex: 0 1 15rem;
-  min-width: 11rem;
+  width: min(100%, 15rem);
 }
 @media (max-width: 600px) {
   .select-wrap {
-    flex-grow: 1;
+    width: 100%;
   }
 }
 .pos-select {
   width: 100%;
-  min-height: var(--target);
-  padding: 0 2.4rem 0 0.85rem;
+  min-height: 2.1rem;
+  padding: 0 2.1rem 0 0.75rem;
+  font-size: var(--fs-sm);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   background: color-mix(in srgb, var(--surface-2) 70%, transparent);
   color: var(--text);
-  font: inherit;
+  font-family: inherit;
   appearance: none;
   cursor: pointer;
   transition: border-color var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
@@ -716,13 +721,18 @@ onBeforeUnmount(() => {
   border-color: color-mix(in srgb, var(--cyan) 60%, transparent);
   background: color-mix(in srgb, var(--cyan) 8%, var(--surface));
 }
+@media (pointer: coarse) {
+  .pos-select {
+    min-height: 2.5rem;
+  }
+}
 .chevron {
   position: absolute;
-  right: 0.75rem;
+  right: 0.65rem;
   top: 50%;
-  width: 1.1rem;
-  height: 1.1rem;
-  margin-top: -0.55rem;
+  width: 1rem;
+  height: 1rem;
+  margin-top: -0.5rem;
   color: var(--muted);
   pointer-events: none;
 }
