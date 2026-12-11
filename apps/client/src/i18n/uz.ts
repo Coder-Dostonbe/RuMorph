@@ -1,7 +1,7 @@
 // Reference locale: ru.ts and en.ts must have exactly this shape (checked by vue-tsc).
 const uz = {
   app: {
-    name: "Zabon",
+    name: "KALIT",
     tagline: "Rus tilini o'rganish",
     /** The official slogan: the same Uzbek words in every interface language. */
     slogan: "O‘rgan. So‘zla. Rivojlan.",
@@ -39,6 +39,18 @@ const uz = {
     levels: ["Faollik yo'q", "1–9 ta amal", "10–24 ta amal", "25–49 ta amal", "50 va undan ko'p amal"],
     emptyTitle: "Hali faollik yo'q",
     emptyText: "Kartochka takrorlang, test yeching yoki matn o'qing: har bir kun shu yerda belgilanadi.",
+  },
+  refresh: {
+    pull: "Yangilash uchun pastga torting",
+    release: "Yangilash uchun qo'yib yuboring",
+    refreshing: "Yangilanmoqda…",
+    done: "Yangilandi",
+    offline: "Internet kerak: qurilmadagi ma'lumotlar yangilandi, server bilan sinxronlab bo'lmadi.",
+    failed: "Server bilan sinxronlab bo'lmadi. Qurilmadagi ma'lumotlar yangilandi; keyinroq yana urinib ko'ring.",
+    blocked: "Mashq tugagach yangilang: hozir uning navbati o'zgarmasin.",
+    unsaved: "Yozilgan matn yoki tugallanmagan mashq bor. Ilova qayta yuklansa, ular yo'qoladi; o'rganilgan so'zlar saqlangan.",
+    reloadTitle: "Ilovani qayta yuklash",
+    reloadConfirm: "Qayta yuklash",
   },
   nav: {
     calendar: "Taqvim",
@@ -600,7 +612,7 @@ const uz = {
     forgetSnapshotDone: "Snapshot o'chirildi. Ilovani qayta ochganda Python noldan yuklanadi.",
     coreLog: "Python xabarlari",
     protocolMismatch: "Diqqat: ilova {expected}-protokolni kutadi, modul {actual}-protokolda.",
-    description: "Zabon — o'zbek tilida so'zlashuvchilar uchun rus tilini o'rganish ilovasi: lug'at, grammatika, kartochkalar, mashqlar va kundalik o'qish. Hammasi qurilmaning o'zida, internetsiz ishlaydi.",
+    description: "KALIT — o'zbek tilida so'zlashuvchilar uchun rus tilini o'rganish ilovasi: lug'at, grammatika, kartochkalar, mashqlar va kundalik o'qish. Hammasi qurilmaning o'zida, internetsiz ishlaydi.",
     version: "Versiya",
   },
   admin: {
@@ -663,12 +675,18 @@ const uz = {
     approve: "Tasdiqlash (to'g'ri)",
   },
   update: {
+    title: "KALIT yangilanishi",
+    intro: "Yangi versiya tayyor. Ma'lumotlaringiz va o'rganganlaringiz saqlanib qoladi.",
+    stageDownloading: "Yuklab olinmoqda",
+    stageVerifying: "Fayl tekshirilmoqda",
+    stageInstalling: "O'rnatilmoqda",
+    megabytes: "{done} / {total} MB",
     available: "Yangi versiya bor: {version}",
     current: "Hozirgi versiya: {version}",
     install: "Yangilash",
     installingShort: "Yuklanmoqda…",
     installing: "Yangilanish yuklab olinmoqda. Tugagach ilova o'zi yangilanadi.",
-    permission: "Zabonga ilova o'rnatishga ruxsat bering (ochilgan sozlamada), so'ng yana «Yangilash»ni bosing.",
+    permission: "KALITga ilova o'rnatishga ruxsat bering (ochilgan sozlamada), so'ng yana «Yangilash»ni bosing.",
     installer: "O'rnatish oynasida «O'rnatish»ni bosing. Ma'lumotlaringiz saqlanib qoladi.",
     failed: "Yangilab bo'lmadi. Internetni tekshirib, keyinroq qayta urinib ko'ring.",
     failedDetail: "Yangilab bo'lmadi: {error}",

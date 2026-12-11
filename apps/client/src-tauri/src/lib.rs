@@ -1,4 +1,4 @@
-//! Zabon app shell (Windows and Android).
+//! KALIT app shell (Windows and Android).
 //!
 //! The shell stays small: the UI and its data layer are in the webview, the
 //! domain logic runs in Pyodide inside the webview. Rust owns only what the
@@ -90,11 +90,12 @@ pub fn run() {
             export::export_translations,
             update::update_check,
             update::update_install,
+            update::update_progress,
             tts::tts_status,
             tts::tts_speak
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Zabon");
+        .expect("error while running KALIT");
 }
 
 #[cfg(test)]

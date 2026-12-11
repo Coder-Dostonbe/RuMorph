@@ -1,4 +1,4 @@
-# Zabon (RuMorph) — loyiha haqida to'liq ma'lumot
+# KALIT (RuMorph) — loyiha haqida to'liq ma'lumot
 
 *Holat: 2026-12-02, Windows + Android dizayni qayta qurilgandan keyin.*
 
@@ -15,17 +15,17 @@ Boshqa hujjatlar bilan bog'liqligi:
 | [`docs/SETUP.md`](SETUP.md) | O'rnatish: Neon, Cloudflare, Windows va Android build, kalitlar. |
 | [`docs/PHASE-1.md`](PHASE-1.md) | 1-bosqich hisoboti va o'lchovlar. |
 | [`docs/REDESIGN-PROMPT.md`](REDESIGN-PROMPT.md) | Windows + Android dizaynini qayta qurish topshirig'i (bajarildi). |
-| [`docs/REDESIGN-REPORT.md`](REDESIGN-REPORT.md) | Dizayn qayta qurilishi yakuniy hisoboti: nima qilindi, Liquid Glass, ko'rsatkichlar manbasi, cheklovlar. |
+| [`docs/REDESIGN-REPORT.md`](REDESIGN-REPORT.md) | Dizayn qayta qurilishi yakuniy hisoboti: nima qilindi, Liquid Glass, ko'rsatkichlar manbasi, cheklovlar. Liquid Glass 2026-12-11 da olib tashlangan. |
 
 ---
 
 ## 1. Loyiha nima
 
-**Zabon** — o'zbek tilida so'zlashuvchilar uchun rus tilini o'rganish ilovasi. Windows va Android'da ishlaydi.
+**KALIT** — o'zbek tilida so'zlashuvchilar uchun rus tilini o'rganish ilovasi. Windows va Android'da ishlaydi.
 
 | | |
 | - | - |
-| Ko'rinadigan nom | **Zabon** (ilgari Tilsim). Shior: "O'rgan. So'zla. Rivojlan." |
+| Ko'rinadigan nom | **KALIT** (ilgari Zabon, undan oldin Tilsim). Shior: "O'rgan. So'zla. Rivojlan." |
 | Ichki nomlar | RuMorph / RussianMorph (loyiha), `tilsim_core` (Python paketi), `uz.tilsim.app` (ilova identifikatori). **Ichki nomlar o'zgartirilmaydi**: ma'lumotlar, yangilanishlar va Android imzosi ularga bog'liq. |
 | Egasi | Doston (GitHub: `Coder-Dostonbe`) |
 | Repozitoriy | `git@github.com:Coder-Dostonbe/RuMorph.git`, branch `main` |
@@ -87,8 +87,8 @@ Ish uslubi:
 Versiya: `0.1.<run raqami>`.
 
 "dev" release fayllari:
-- `Zabon-windows-setup.exe`
-- `Zabon-android.apk`
+- `KALIT-windows-setup.exe`
+- `KALIT-android.apk`
 - `latest.json` (Windows updater)
 - `android.json` (Android yangilanishi)
 
@@ -148,7 +148,7 @@ RuMorph/
 ├─ CLAUDE.md                AI uchun qoidalar
 ├─ README.md                qisqa tavsif, yuklab olish havolalari
 ├─ docs/                    hujjatlar (yuqoridagi jadval)
-├─ brand/                   logo: zabon-original.png, zabon-icon.png, zabon-android.png
+├─ brand/                   FLOW ikonkasi: kalit-icon.png, kalit-android-{bg,fg}.png, kalit-android.json
 ├─ core/                    tilsim_core (Python)
 │  ├─ src/tilsim_core/
 │  │  ├─ bridge.py          JSON ko'prik: ilova shu orqali chaqiradi (OPS jadvali)
@@ -165,11 +165,13 @@ RuMorph/
 │  │  ├─ src/
 │  │  │  ├─ App.vue         shell: SidebarNav (desktop) / BottomNav (compact)
 │  │  │  ├─ main.ts, style.css (dizayn tokenlari)
-│  │  │  ├─ app/            nav.ts (menyu, mobil tablar, bo'lim guruhlari), router.ts, platform.ts, device.ts
+│  │  │  ├─ app/            nav.ts (menyu, mobil tablar, bo'lim guruhlari), router.ts, platform.ts, device.ts,
+│  │  │  │                  refresh.ts (kontentni yangilash), reloadKeys.ts (F5 / Ctrl+R / Ctrl+Shift+R), toast.ts
 │  │  │  ├─ views/          har bir bo'lim sahifasi
 │  │  │  ├─ ui/             umumiy komponentlar (AppIcon, WordDialog, grammar/…), motion.ts, countUp.ts
-│  │  │  │  ├─ base/        StatTile, ProgressRing/Bar, EmptyState, SkeletonBlock, BottomSheet, CoreLoading
-│  │  │  │  ├─ nav/         SidebarNav, BottomNav; liquidShape.ts (sidebar), liquid.ts (telefon), spring.ts, magnify.ts
+│  │  │  │  ├─ base/        StatTile, ProgressRing/Bar, EmptyState, SkeletonBlock, BottomSheet, CoreLoading, AppToast
+│  │  │  │  ├─ nav/         SidebarNav, BottomNav, magnify.ts (alifbo ustuni)
+│  │  │  │  ├─ brand/       SplashIntro (ochilish animatsiyasi)
 │  │  │  │  ├─ home/        Bosh sahifa bo'limlari
 │  │  │  │  └─ activity/    haftalik grafik, 12 oylik heatmap
 │  │  │  ├─ stores/         Pinia store'lar
@@ -181,15 +183,15 @@ RuMorph/
 │  │  │  ├─ dictionary/     alifbo tartibi, so'zlar ro'yxati, yo'nalish, saqlash, qismlab chizish, scroll spy
 │  │  │  ├─ admin/          vaqtinchalik admin panel qismlari
 │  │  │  └─ i18n/           uz.ts, ru.ts, en.ts, index.ts
-│  │  ├─ public/            brand/zabon.png, py/ (core paketi), pyodide/
+│  │  ├─ public/            brand/kalit.png, py/ (core paketi), pyodide/
 │  │  ├─ scripts/           copy-pyodide.mjs, pack-core.mjs
 │  │  ├─ tests/             vitest
 │  │  └─ src-tauri/
 │  │     ├─ src/            lib.rs, secret.rs, update.rs, tts.rs, export.rs, window.rs
 │  │     ├─ plugins/        tilsim-update, tilsim-tts (o'z Kotlin kodimiz)
-│  │     ├─ windows/        hooks.nsh (NSIS: ikonka keshini yangilash)
-│  │     ├─ icons/          `tauri icon` bilan yaratilgan
-│  │     └─ tauri.conf.json productName "Zabon", identifier "uz.tilsim.app"
+│  │     ├─ windows/        hooks.nsh (NSIS: eski Zabon'ni o'chirish, ikonka keshini yangilash)
+│  │     ├─ icons/          `tauri icon` bilan yaratilgan, commit qilingan (brand/README.md)
+│  │     └─ tauri.conf.json productName "KALIT", identifier "uz.tilsim.app"
 │  └─ api/                  Cloudflare Python Worker
 │     ├─ src/tilsim_api/    app.py (ROUTES), auth, tokens, passwords, sync,
 │     │                     translations, audio, validation, webcrypto, …
@@ -203,7 +205,7 @@ RuMorph/
    ├─ stress/               Wiktionary urg'u builder
    ├─ pronunciation/        Commons ro'yxati, Vosk paketlari
    ├─ translations/         merge.py, drafts.py
-   └─ brand/                build_icons.py (Pillow)
+   └─ brand/                build_flow_icons.py (Pillow, NumPy)
 ```
 
 Hajmi: Python core taxminan 4 500 qator, klient (Vue + TS) taxminan 11 700 qator.
@@ -296,20 +298,23 @@ Menyu `src/app/nav.ts` da, yo'nalishlar `src/app/router.ts` da (hash history). F
 Navigatsiya:
 
 - **Desktop:** chap sidebar (`ui/nav/SidebarNav.vue`), `NAV` tartibida.
-  - Liquid Glass ko'rsatkich: hover (sichqoncha yoki pero) va klaviatura fokusi uni suradi, faqat bosish sahifani almashtiradi. Kursor yoki fokus menyudan chiqsa, joriy sahifaga qaytadi.
-  - Joriy sahifa cyan chiziq va qalin yozuv bilan belgilanadi.
+  - Bo'limlar guruhlangan (sarlavhalar bilan). Joriy sahifani surilib boruvchi "pill" va chapdagi FLOW gradient chiziq belgilaydi.
   - Sidebar'ni faqat ikonkalar holatiga yig'ish mumkin (`sidebar_collapsed` sozlamasi).
 - **Compact rejim** (Android yoki 760 px dan tor oyna): pastki menyu (`ui/nav/BottomNav.vue`, `MOBILE_TABS`).
-  - Tablar: Bosh sahifa, O'rganish (`/cards`), Mashqlar, Tahlil, Bo'limlar (`/more`).
+  - Tablar: Bosh sahifa, Lug'at, O'rganish (`/cards`), Mashqlar, Bo'limlar (`/more`). Tahlil "Bo'limlar"da.
+  - Joriy tabni ostidagi FLOW chiziq (surilib boradi) va ikonka ortidagi pill belgilaydi.
+  - "Barcha bo'limlar"da tabi bor sahifalar takrorlanmaydi (`moreRoutes`).
+  - Tortib yangilash (`ui/PullToRefresh.vue`): sahifa eng tepada bo'lsa, pastga tortilganda kontent haqiqatan yangilanadi (3-bo'lim pastida).
   - O'z tabi bo'lmagan sahifa (`tabIndex()`) "Bo'limlar"ga tegishli.
   - Menyu `--nav-inset` ustida turadi. Telefonda matn maydoni fokuslanganda yashirinadi.
   - "Barcha bo'limlar" `SECTION_GROUPS` bo'yicha guruhlangan. Har bir bo'lim faqat bitta guruhda bo'ladi; buni test tekshiradi.
-- **Liquid Glass:**
-  - **Sidebar** (`ui/nav/liquidShape.ts`) — SVG shakl. Ikki kapsula bor: bosh qattiq prujina bilan nishonga yuguradi, dum yumshoqroq prujina bilan ergashadi. Ularning orasidagi yonlar botiq "bel" hosil qiladi va dum yetib kelgach shakl yana birlashadi. Shisha qatlamlari: gradient, ichki halqa, porloq chet, yaltiroq nuqta, iliq aks, nur.
-  - **Telefon menyusi** (`liquid.ts`) — yengil variant, faqat `transform` bilan ishlaydi.
-  - **Dock kabi kattalashish** (`magnify.ts`) — kursor ostidagi ikonka va nom kattalashadi, qo'shnilar biroz javob beradi.
-  - Tafsilot: [`REDESIGN-REPORT.md`](REDESIGN-REPORT.md), 4-bo'lim.
-- **Fon** (`ui/AmbientBackground.vue`) — ambient aurora: ko'k, cyan, amber, coral va lavender yumshoq nurlari. Ikkitasi juda sekin suzadi; Androidda va reduced motion'da bu harakat o'chadi.
+- Liquid Glass 2026-12-11 da olib tashlandi (DECISIONS.md).
+- **Fon** (`ui/AmbientBackground.vue`) — harakatsiz SVG: FLOW ikonkasidagi uch lenta (ko'k, binafsha, iliq) xira va yumshatilgan holda.
+- **Ochilish animatsiyasi** (`ui/brand/SplashIntro.vue`) — FLOW belgisi, ikki lenta chiziladi, tovush to'lqini bir marta "gapiradi", ~1.5 s. Har sessiyada bir marta; reduced motion'da qisqa va harakatsiz.
+- **Yangilash:**
+  - Telefonda tortib yangilash, Windows'da F5 / Ctrl+R: sahifa qayta yuklanmaydi. Qurilmadagi ma'lumot (so'zlarim, kartochkalar, ochiq sahifalar) qayta o'qiladi; internet bo'lsa hisob (kirilgan bo'lsa) va tarjimalar sinxronlanadi. Bir vaqtda faqat bitta yangilash ishlaydi. Natija xabarda: "Yangilandi", "Internet kerak…", yoki server xatosi.
+  - Takrorlash yoki test davomida yangilash bloklanadi (navbat o'zgarmasligi uchun).
+  - Ctrl+Shift+R, Ctrl+F5, Shift+F5: ilova to'liq qayta yuklanadi. Yozilgan matn yoki tugallanmagan mashq bo'lsa, avval so'raladi. Sahifa (hash) va hisob qurilmadan tiklanadi.
 
 ### Muhim komponentlar (`src/ui/`)
 
@@ -490,21 +495,23 @@ Sinov davri uchun. Keyinchalik Windows va Android'dan olib tashlanadi.
 - **Manba:** "dev" release'dagi `latest.json` va `android.json`.
 - **Kalitlar:** GitHub Secrets'da. Ular bo'lmagan build'da yangilanish o'chiq.
 - **Windows ikonkasi:** o'rnatuvchi oxirida `SHChangeNotify` chaqiriladi (`windows/hooks.nsh`). Aks holda Windows eski ikonkani keshdan ko'rsatib turadi.
+- **Zabon → KALIT:** NSIS o'chirish yozuvi `productName` bo'yicha nomlanadi, shuning uchun o'rnatuvchi avval eski "Zabon" o'rnatmasini jim o'chiradi (`NSIS_HOOK_PREINSTALL`). Ma'lumotlar `uz.tilsim.app` papkasida, ularga tegilmaydi.
+- **Yangilanish kartasi** (`ui/UpdateBanner.vue`): FLOW belgisi, hozirgi va yangi versiya, "Yangilash" / "Keyinroq". "Keyinroq" shu versiyani keyingisi chiqquncha yashiradi. Takrorlash yoki test davomida chiqmaydi.
+  - Jarayon: `update_progress` buyrug'i haqiqiy baytlarni beradi (Windows: updater'ning chunk callback'i; Android: plagindagi `progress`). Server hajmni aytmasa, foiz emas, faqat bosqich ko'rsatiladi.
 
 ---
 
 ## 12. Brend
 
-- **Logo:** Doston tayyorlagan. Asl rasm `brand/zabon-original.png`.
-- **Ikonka:** o'ngdagi kichik versiya (Z, nutq pufakchasi, kitob) ishlatiladi. Uni `tools/brand/build_icons.py` ajratib oladi:
-  - `brand/zabon-icon.png`: dumaloq burchakli plitka, to'q sariqdan ko'kka o'tuvchi hoshiya. Windows ikonkalari, favicon, menyu va "Ilova haqida"dagi logo shundan olinadi.
-  - `brand/zabon-android.png`: fon butun kvadratni to'ldiradi, belgi markazning yarmida. Android adaptive icon uchun. CI Android ikonkalarini shundan qayta yaratadi.
-- **Logoni qayta chizish, rangini o'zgartirish yoki almashtirish mumkin emas.**
-- Logodagi inglizcha shior ilovaga qo'yilmaydi. Ilova shiori: "O'rgan. So'zla. Rivojlan."
-- **Rang to'plami** `style.css` da joriy qilingan: Deep Navy `#07142F`, Dark Navy `#0B1B38`, Elevated `#102544`, Electric Blue `#087BFF`, Cyan `#24D5F5`, Amber `#FF9A23`, Gold `#FFD45A`. Ochiq mavzu shu brendning o'z qadamlari bilan qurilgan. WCAG AA'dan o'tmagan ikki qiymat o'rniga shu rangning eng yaqin o'tadigan qadami olingan:
-  - kartochka ustidagi xira matn `#73839B` → `#8494AC`;
-  - oq matnli tugma foni `#087BFF` → `#0A6CE6`.
-- Ilova ikonkasi foni `#050C26` (Deep Navy'ga o'zgartirish Doston tasdig'ini kutadi).
+- **Nom:** KALIT. Identifikator `uz.tilsim.app` o'zgarmaydi.
+- **Ikonka: FLOW.** Doston bergan asl rasm `design/brand/flow-reference.webp` (ko'k, binafsha va iliq lentalar, ikki yuz profili, markazda tovush to'lqini). U qayta chizilmaydi va boshqa rasm bilan almashtirilmaydi. Ikonkada "KALIT" yozuvi yo'q.
+- `tools/brand/build_flow_icons.py` asl rasmdan yasaydi:
+  - `brand/kalit-icon.png` (1024): plitka, burchaklari shaffof. Windows ikonkalari, favicon, menyu va "Ilova haqida".
+  - `brand/kalit-android-bg.png` / `-fg.png`: Android adaptive icon qatlamlari (belgi xavfsiz zonada, ~56%).
+  - `apps/client/public/brand/kalit.png` (256).
+- Ikonkalar commit qilingan; CI ularni qayta yaratmaydi. Buyruqlar `brand/README.md` da.
+- Ilova shiori: "O'rgan. So'zla. Rivojlan."
+- **Dizayn tokenlari** (`style.css`): qatlamli tun ko'ki (qora emas) qorong'i mavzu — `--bg #060b1f`, `--surface #0f1834`, `--surface-3 #16214a`; ochiq mavzu `--bg #f5f6fc`. FLOW gradienti `--flow` (ko'k → binafsha → pushti → amber), lenta ranglari `--ribbon-*`. Matn va tugma kontrastlari WCAG AA bo'yicha tekshirilgan.
 
 ---
 

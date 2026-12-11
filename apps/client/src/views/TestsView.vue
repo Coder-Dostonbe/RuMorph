@@ -2,6 +2,7 @@
 // Exercises: a test of one kind of question, or the quick-answer game (60 s, mixed kinds).
 // Questions come from tilsim_core (exercises.py); results go to test_results.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { blockRefresh } from "../app/refresh";
 import { useSync } from "../stores/sync";
 import { grammar, type ExerciseKind, type Question } from "../core/grammar";
 import { testResults, type TestResultRow } from "../data/userData";
@@ -40,6 +41,9 @@ const history = ref<TestResultRow[]>([]);
 
 type Mode = "setup" | "test" | "result" | "game" | "gameover";
 const mode = ref<Mode>("setup");
+// A refresh during a test or a game would reload its words under the learner.
+watch(() => mode.value === "test" || mode.value === "game", (on) => blockRefresh("tests", on));
+onBeforeUnmount(() => blockRefresh("tests", false));
 const questions = ref<Question[]>([]);
 const position = ref(0);
 const answers = ref<number[]>([]);

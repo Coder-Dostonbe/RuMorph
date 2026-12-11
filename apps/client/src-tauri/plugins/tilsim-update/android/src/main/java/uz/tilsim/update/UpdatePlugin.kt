@@ -42,6 +42,11 @@ class UpdatePlugin(private val activity: Activity) : Plugin(activity) {
     private val maxTextBytes = 64 * 1024
     private val maxApkBytes = 300L * 1024 * 1024
 
+    /** The running download, for `progress` (read from another thread, hence @Volatile). */
+    @Volatile private var downloaded = 0L
+    @Volatile private var expected = -1L
+    @Volatile private var stage = "idle"
+
     private fun open(url: String): HttpURLConnection {
         require(url.startsWith(allowedPrefix)) { "url not allowed" }
         val connection = URL(url).openConnection() as HttpURLConnection
@@ -94,9 +99,13 @@ class UpdatePlugin(private val activity: Activity) : Plugin(activity) {
                 val dir = File(activity.cacheDir, "updates")
                 dir.mkdirs()
                 dir.listFiles()?.forEach { it.delete() }
-                val apk = File(dir, "Zabon-update.apk")
+                val apk = File(dir, "KALIT-update.apk")
                 val digest = MessageDigest.getInstance("SHA-256")
+                stage = "downloading"
+                downloaded = 0L
+                expected = -1L
                 val connection = open(args.url)
+                expected = connection.contentLengthLong
                 var total = 0L
                 connection.inputStream.use { input ->
                     apk.outputStream().use { output ->
@@ -108,10 +117,12 @@ class UpdatePlugin(private val activity: Activity) : Plugin(activity) {
                             if (total > maxApkBytes) throw IllegalStateException("download too large")
                             digest.update(buffer, 0, n)
                             output.write(buffer, 0, n)
+                            downloaded = total
                         }
                     }
                 }
                 connection.disconnect()
+                stage = "verifying"
                 val actual = digest.digest().joinToString("") { "%02x".format(it) }
                 if (!actual.equals(args.sha256, ignoreCase = true)) {
                     apk.delete()
@@ -123,7 +134,7 @@ class UpdatePlugin(private val activity: Activity) : Plugin(activity) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                             !activity.packageManager.canRequestPackageInstalls()
                         ) {
-                            // The user allows "install unknown apps" for Zabon once, then taps again.
+                            // The user allows "install unknown apps" for KALIT once, then taps again.
                             val settings = Intent(
                                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                                 Uri.parse("package:" + activity.packageName)
@@ -141,11 +152,25 @@ class UpdatePlugin(private val activity: Activity) : Plugin(activity) {
                         invoke.resolve(result)
                     } catch (e: Exception) {
                         invoke.reject(e.message ?: e.toString())
+                    } finally {
+                        stage = "idle"
                     }
                 }
             } catch (e: Exception) {
+                stage = "idle"
                 invoke.reject(e.message ?: e.toString())
             }
         }.start()
+    }
+
+    /** How far the running download is: bytes so far, the size the server announced (-1 if it
+     *  did not) and the stage ("downloading", "verifying" or "idle"). Nothing is estimated. */
+    @Command
+    fun progress(invoke: Invoke) {
+        val result = JSObject()
+        result.put("downloaded", downloaded)
+        result.put("total", expected)
+        result.put("stage", stage)
+        invoke.resolve(result)
     }
 }

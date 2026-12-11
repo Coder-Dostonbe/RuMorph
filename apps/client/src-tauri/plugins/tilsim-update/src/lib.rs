@@ -35,6 +35,14 @@ struct TextResponse {
     text: String,
 }
 
+/// How far the running download is (see `progress` in UpdatePlugin.kt).
+#[derive(Deserialize)]
+pub struct ProgressResponse {
+    pub downloaded: i64,
+    pub total: i64,
+    pub stage: String,
+}
+
 /// What `install` did: "installer" (the system installer is open) or "permission" (the user must
 /// first allow this app to install apps; the settings page is open).
 #[derive(Deserialize)]
@@ -49,6 +57,14 @@ impl<R: Runtime> AndroidUpdate<R> {
             .run_mobile_plugin_async::<TextResponse>("fetchText", UrlArgs { url })
             .await
             .map(|r| r.text)
+            .map_err(|e| e.to_string())
+    }
+
+    /// Bytes downloaded so far, the announced size (-1 when unknown) and the stage.
+    pub async fn progress(&self) -> Result<ProgressResponse, String> {
+        self.0
+            .run_mobile_plugin_async::<ProgressResponse>("progress", ())
+            .await
             .map_err(|e| e.to_string())
     }
 

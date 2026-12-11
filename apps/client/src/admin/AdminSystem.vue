@@ -31,7 +31,7 @@ function reportText(): string {
   const d = device.value;
   const t = timings.value;
   const lines = [
-    `Zabon ${appVersion} (${platform})`,
+    `KALIT ${appVersion} (${platform})`,
     `Model: ${d?.model ?? "?"}; ${d?.osVersion ?? "?"}; ${d?.browser ?? "?"}`,
     `CPU: ${d?.cores ?? "?"} cores; RAM: ${d?.memoryGb ?? "?"} GB`,
     `Core: ${core.version?.core ?? "?"} (${info.value?.bundleHash ?? "?"}), Python ${core.version?.python ?? "?"}`,
@@ -79,7 +79,7 @@ function forgetSnapshot(): void {
       <p v-if="updates.checkedAt" class="muted small">{{ format(m.update.adminChecked, { time: updates.checkedAt.toLocaleTimeString() }) }}</p>
       <div class="actions">
         <button class="btn" type="button" :disabled="updates.state === 'off' || updates.state === 'checking' || updates.state === 'installing'"
-          @click="updates.dismissed = false; updates.check()">{{ m.update.check }}</button>
+          @click="updates.check(true)">{{ m.update.check }}</button>
       </div>
     </div>
     <div class="card">

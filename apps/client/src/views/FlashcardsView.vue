@@ -2,7 +2,8 @@
 // Flashcards: review session and the list of cards. Scheduling is SM-2 in tilsim_core (srs.py);
 // the card faces come from the admin's translation, the learner's own entries (note, examples) and the
 // lexicon (description, principal forms).
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { blockRefresh } from "../app/refresh";
 import { grammar, type WordInfo } from "../core/grammar";
 import type { FlashcardRow } from "../data/userData";
 import { format, locale, useI18n } from "../i18n";
@@ -33,6 +34,9 @@ const words = ref<Record<string, WordInfo>>({});
 const failure = ref("");
 const queueIds = ref<string[]>([]);
 const session = ref<{ ids: string[]; position: number; answered: number } | null>(null);
+// A refresh would reload the queue under the learner: wait until the review ends.
+watch(() => session.value !== null, (on) => blockRefresh("flashcards", on));
+onBeforeUnmount(() => blockRefresh("flashcards", false));
 const revealed = ref(false);
 const previewDays = ref<Record<string, number>>({});
 const lastSessionAnswers = ref<number | null>(null);

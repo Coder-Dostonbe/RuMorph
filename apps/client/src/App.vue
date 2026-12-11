@@ -1,9 +1,24 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import { compact, platform } from "./app/platform";
+import { installReloadKeys } from "./app/reloadKeys";
+import { useI18n } from "./i18n";
 import AmbientBackground from "./ui/AmbientBackground.vue";
+import SplashIntro from "./ui/brand/SplashIntro.vue";
 import BottomNav from "./ui/nav/BottomNav.vue";
 import SidebarNav from "./ui/nav/SidebarNav.vue";
 import UpdateBanner from "./ui/UpdateBanner.vue";
+import AppToast from "./ui/base/AppToast.vue";
+import PullToRefresh from "./ui/PullToRefresh.vue";
+import ReloadConfirm from "./ui/ReloadConfirm.vue";
+
+const m = useI18n();
+const contentEl = ref<HTMLElement | null>(null);
+
+// F5 / Ctrl+R refresh the content; Ctrl+Shift+R reloads the app safely (app/reloadKeys.ts).
+let uninstall: (() => void) | null = null;
+onMounted(() => (uninstall = installReloadKeys(() => m.value)));
+onBeforeUnmount(() => uninstall?.());
 </script>
 
 <template>
@@ -13,8 +28,7 @@ import UpdateBanner from "./ui/UpdateBanner.vue";
   <div class="shell" :class="{ compact, android: platform === 'android' }">
     <SidebarNav v-if="!compact" />
 
-    <main class="content">
-      <UpdateBanner />
+    <main ref="contentEl" class="content">
       <RouterView v-slot="{ Component }">
         <Transition name="page" mode="out-in">
           <component :is="Component" />
@@ -23,7 +37,12 @@ import UpdateBanner from "./ui/UpdateBanner.vue";
     </main>
 
     <BottomNav v-if="compact" />
+    <PullToRefresh v-if="compact" :target="contentEl" />
   </div>
+  <UpdateBanner />
+  <ReloadConfirm />
+  <AppToast :style="compact ? { '--toast-offset': 'calc(4.6rem + var(--nav-inset, 0px))' } : undefined" />
+  <SplashIntro />
 </template>
 
 <style scoped>
@@ -53,11 +72,11 @@ import UpdateBanner from "./ui/UpdateBanner.vue";
   z-index: 200;
   /* Follows the phone's own light / dark mode, which decides the colour of the status bar icons
      (not the app's theme), so the icons always have contrast. */
-  background: #f4f7fb;
+  background: #f5f6fc;
 }
 @media (prefers-color-scheme: dark) {
   .status-scrim {
-    background: #07142f;
+    background: #060b1f;
   }
 }
 
@@ -65,6 +84,8 @@ import UpdateBanner from "./ui/UpdateBanner.vue";
   min-width: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  /* A pull at the top is the app's own refresh gesture, not a bounce of the page. */
+  overscroll-behavior-y: contain;
   padding: 2rem clamp(1rem, 4vw, 3rem);
 }
 .compact .content {

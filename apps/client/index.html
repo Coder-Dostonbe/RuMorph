@@ -3,11 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <link rel="icon" type="image/png" href="/brand/zabon.png" />
-    <title>Zabon</title>
+    <link rel="icon" type="image/png" href="/brand/kalit.png" />
+    <title>KALIT</title>
+    <!-- Shown until the app mounts (the webview and settings load first, a few seconds on a slow
+         phone): the theme's background and the emblem, instead of a white page. Vue replaces it. -->
+    <style>
+      html { background: #f5f6fc; }
+      @media (prefers-color-scheme: dark) { html { background: #060b1f; } }
+      .boot { position: fixed; inset: 0; display: grid; place-items: center; }
+      .boot img { width: 112px; height: 112px; border-radius: 28px; opacity: 0.95; }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app"><div class="boot"><img src="/brand/kalit.png" alt="KALIT" /></div></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

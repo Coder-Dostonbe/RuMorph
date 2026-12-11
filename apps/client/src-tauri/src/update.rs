@@ -26,6 +26,15 @@ pub struct InstallOutcome {
     pub status: String,
 }
 
+/// How far an update download is: real byte counts from the platform, never an estimate.
+/// `total` is None when the server did not announce the size; then only the stage is shown.
+#[derive(Serialize, Default, Clone)]
+pub struct UpdateProgress {
+    pub stage: String,
+    pub downloaded: u64,
+    pub total: Option<u64>,
+}
+
 /// `a.b.c` → (a, b, c); anything else is not a version.
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub fn parse_version(text: &str) -> Option<(u64, u64, u64)> {
@@ -40,9 +49,23 @@ pub fn parse_version(text: &str) -> Option<(u64, u64, u64)> {
 
 #[cfg(desktop)]
 mod imp {
-    use super::{InstallOutcome, UpdateInfo};
+    use super::{InstallOutcome, UpdateInfo, UpdateProgress};
+    use std::sync::Mutex;
     use tauri::AppHandle;
     use tauri_plugin_updater::UpdaterExt;
+
+    /// The running download, updated from the updater's chunk callback.
+    static PROGRESS: Mutex<Option<UpdateProgress>> = Mutex::new(None);
+
+    fn set(p: Option<UpdateProgress>) {
+        if let Ok(mut g) = PROGRESS.lock() {
+            *g = p;
+        }
+    }
+
+    pub async fn progress(_app: &AppHandle) -> Result<UpdateProgress, String> {
+        Ok(PROGRESS.lock().ok().and_then(|g| g.clone()).unwrap_or_else(|| UpdateProgress { stage: "idle".into(), ..Default::default() }))
+    }
 
     fn configured(app: &AppHandle) -> bool {
         app.config()
@@ -73,7 +96,21 @@ mod imp {
             .await
             .map_err(|e| e.to_string())?
             .ok_or_else(|| "no_update".to_string())?;
-        update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+        set(Some(UpdateProgress { stage: "downloading".into(), downloaded: 0, total: None }));
+        let mut downloaded: u64 = 0;
+        let result = update
+            .download_and_install(
+                |chunk, total| {
+                    downloaded += chunk as u64;
+                    set(Some(UpdateProgress { stage: "downloading".into(), downloaded, total }));
+                },
+                || set(Some(UpdateProgress { stage: "installing".into(), downloaded: 0, total: None })),
+            )
+            .await;
+        if let Err(e) = result {
+            set(None);
+            return Err(e.to_string());
+        }
         // On Windows the installer closes and reopens the app itself; elsewhere restart here.
         app.restart();
     }
@@ -81,7 +118,7 @@ mod imp {
 
 #[cfg(target_os = "android")]
 mod imp {
-    use super::{parse_version, InstallOutcome, UpdateInfo};
+    use super::{parse_version, InstallOutcome, UpdateInfo, UpdateProgress};
     use serde::Deserialize;
     use tauri::AppHandle;
     use tauri_plugin_tilsim_update::AndroidUpdateExt;
@@ -109,6 +146,15 @@ mod imp {
         Ok(newer(app).await?.map(|m| UpdateInfo { version: m.version, current, notes: m.notes }))
     }
 
+    pub async fn progress(app: &AppHandle) -> Result<UpdateProgress, String> {
+        let p = app.android_update().progress().await?;
+        Ok(UpdateProgress {
+            stage: p.stage,
+            downloaded: p.downloaded.max(0) as u64,
+            total: (p.total > 0).then_some(p.total as u64),
+        })
+    }
+
     pub async fn install(app: &AppHandle) -> Result<InstallOutcome, String> {
         let manifest = newer(app).await?.ok_or_else(|| "no_update".to_string())?;
         let result = app.android_update().install(&manifest.url, &manifest.sha256).await?;
@@ -118,8 +164,12 @@ mod imp {
 
 #[cfg(all(mobile, not(target_os = "android")))]
 mod imp {
-    use super::{InstallOutcome, UpdateInfo};
+    use super::{InstallOutcome, UpdateInfo, UpdateProgress};
     use tauri::AppHandle;
+
+    pub async fn progress(_app: &AppHandle) -> Result<UpdateProgress, String> {
+        Err("not_configured".into())
+    }
 
     pub async fn check(_app: &AppHandle) -> Result<Option<UpdateInfo>, String> {
         Err("not_configured".into())
@@ -134,6 +184,12 @@ mod imp {
 #[tauri::command]
 pub async fn update_check(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
     imp::check(&app).await
+}
+
+/// How far a running update download is (polled by the update card while it installs).
+#[tauri::command]
+pub async fn update_progress(app: AppHandle) -> Result<UpdateProgress, String> {
+    imp::progress(&app).await
 }
 
 /// Downloads and installs the newer version (Windows restarts into it; Android opens its installer).

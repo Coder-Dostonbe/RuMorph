@@ -165,5 +165,8 @@ export const useSync = defineStore("sync", () => {
     });
   }
 
-  return { state, lastSyncAt, pending, rejected, detail, revision, start, syncNow, flush, replaceLocalData, refreshPending };
+  /** Reloads the local stores and tells open screens to reload (pull-to-refresh, Ctrl+R). */
+  const refreshLocal = reload;
+
+  return { state, lastSyncAt, pending, rejected, detail, revision, start, syncNow, flush, replaceLocalData, refreshPending, refreshLocal };
 });

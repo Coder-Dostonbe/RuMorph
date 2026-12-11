@@ -2,7 +2,7 @@ import type { Messages } from "./uz";
 
 const en: Messages = {
   app: {
-    name: "Zabon",
+    name: "KALIT",
     tagline: "Learn Russian",
     slogan: "O‘rgan. So‘zla. Rivojlan.",
   },
@@ -39,6 +39,18 @@ const en: Messages = {
     levels: ["No activity", "1–9 actions", "10–24 actions", "25–49 actions", "50 or more actions"],
     emptyTitle: "No activity yet",
     emptyText: "Review cards, take a test or read a text: every day will be marked here.",
+  },
+  refresh: {
+    pull: "Pull down to refresh",
+    release: "Release to refresh",
+    refreshing: "Refreshing…",
+    done: "Up to date",
+    offline: "Internet needed: the data on this device was reloaded, but syncing with the server failed.",
+    failed: "Could not sync with the server. The data on this device was reloaded; try again later.",
+    blocked: "Refresh after the session: its queue should not change now.",
+    unsaved: "There is typed text or an unfinished session. Reloading loses them; what you learnt is saved.",
+    reloadTitle: "Reload the app",
+    reloadConfirm: "Reload",
   },
   nav: {
     calendar: "Calendar",
@@ -600,7 +612,7 @@ const en: Messages = {
     forgetSnapshotDone: "Snapshot deleted. Python will load from scratch at the next start.",
     coreLog: "Python messages",
     protocolMismatch: "Warning: the app expects protocol {expected}, the module uses protocol {actual}.",
-    description: "Zabon is an app for Uzbek speakers learning Russian: dictionary, grammar, flashcards, exercises and daily reading. Everything runs on the device itself, without the internet.",
+    description: "KALIT is an app for Uzbek speakers learning Russian: dictionary, grammar, flashcards, exercises and daily reading. Everything runs on the device itself, without the internet.",
     version: "Version",
   },
   admin: {
@@ -663,12 +675,18 @@ const en: Messages = {
     approve: "Approve (correct)",
   },
   update: {
+    title: "KALIT update",
+    intro: "A new version is ready. Your data and progress are kept.",
+    stageDownloading: "Downloading",
+    stageVerifying: "Checking the file",
+    stageInstalling: "Installing",
+    megabytes: "{done} / {total} MB",
     available: "A new version is available: {version}",
     current: "Current version: {version}",
     install: "Update",
     installingShort: "Downloading…",
     installing: "The update is downloading. When it is done the app updates itself.",
-    permission: "Allow Zabon to install apps (in the settings that opened), then press “Update” again.",
+    permission: "Allow KALIT to install apps (in the settings that opened), then press “Update” again.",
     installer: "Press “Install” in the installer. Your data stays.",
     failed: "The update failed. Check the internet connection and try again later.",
     failedDetail: "The update failed: {error}",
